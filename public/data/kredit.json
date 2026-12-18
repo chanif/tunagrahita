@@ -1,0 +1,522 @@
+{
+ "kucing": {
+  "nama": "Kucing",
+  "file": "File:Siam lilacpoint.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Siam_lilacpoint.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "artist": "Karin Langner-Bahmann, upload von Martin Bahmann"
+ },
+ "anjing": {
+  "nama": "Anjing",
+  "file": "File:Golden Retriever Dukedestiny01 drvd.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Golden_Retriever_Dukedestiny01_drvd.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Dukedestiny01.jpg: \"Janneke Vreugdenhil\" derivative work: Anka Friedrich ([[User talk:Ankaaswe Trix Friedrich|talk]])"
+ },
+ "kelinci": {
+  "nama": "Kelinci",
+  "file": "File:Heimtier 004 2023 08 26.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Heimtier_004_2023_08_26.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Friedrich Haag"
+ },
+ "hamster": {
+  "nama": "Hamster",
+  "file": "File:Golden hamster front 1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Golden_hamster_front_1.jpg",
+  "license": "CC BY 2.5",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+  "artist": "Adamjennison111 at English Wikipedia"
+ },
+ "marmut": {
+  "nama": "Marmut",
+  "file": "File:George the amazing guinea pig.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:George_the_amazing_guinea_pig.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "artist": ""
+ },
+ "ikanmas": {
+  "nama": "Ikan Mas",
+  "file": "File:Gold fish1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gold_fish1.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "לינה אבוגוש"
+ },
+ "beo": {
+  "nama": "Burung Beo",
+  "file": "File:Common Hill Myna, Satchari NP, Bangladesh 1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Common_Hill_Myna,_Satchari_NP,_Bangladesh_1.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Nafis Ameen"
+ },
+ "kenari": {
+  "nama": "Burung Kenari",
+  "file": "File:GelbA.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:GelbA.JPG",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "NEWSchr"
+ },
+ "kurakura": {
+  "nama": "Kura-kura",
+  "file": "File:RedEaredSlider05.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:RedEaredSlider05.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Greg Hume"
+ },
+ "landak": {
+  "nama": "Landak Mini",
+  "file": "File:Atelerix albiventris.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Atelerix_albiventris.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "artist": "Jkasvi (talk · contribs)"
+ },
+ "sapi": {
+  "nama": "Sapi",
+  "file": "File:Cow (Fleckvieh breed) Oeschinensee Slaunger 2009-07-07.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cow_(Fleckvieh_breed)_Oeschinensee_Slaunger_2009-07-07.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Kim Hansen"
+ },
+ "kerbau": {
+  "nama": "Kerbau",
+  "file": "File:Water buffalo at Rinca.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Water_buffalo_at_Rinca.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Alexander Vasenin"
+ },
+ "kambing": {
+  "nama": "Kambing",
+  "file": "File:Hausziege 04.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hausziege_04.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Kuebi = Armin Kübelbeck"
+ },
+ "domba": {
+  "nama": "Domba",
+  "file": "File:251017 Rokkosan Pasture Kobe Japan07s3.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:251017_Rokkosan_Pasture_Kobe_Japan07s3.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "663highland"
+ },
+ "kuda": {
+  "nama": "Kuda",
+  "file": "File:Nokota Horses cropped.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Nokota_Horses_cropped.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "artist": "Nokota_Horses.jpg: François Marchal derivative work: Dana boomer (talk)"
+ },
+ "keledai": {
+  "nama": "Keledai",
+  "file": "File:Donkey in Clovelly, North Devon, England.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Donkey_in_Clovelly,_North_Devon,_England.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Adrian Pingstone"
+ },
+ "ayam": {
+  "nama": "Ayam",
+  "file": "File:Male and female chicken sitting together.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Male_and_female_chicken_sitting_together.jpg",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "artist": "Andrei Niemimäki from Turku, Finland"
+ },
+ "bebek": {
+  "nama": "Bebek",
+  "file": "File:Runner-ducks.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Runner-ducks.jpg",
+  "license": "CC BY-SA 2.5",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+  "artist": "Bjoern Clauss"
+ },
+ "angsa": {
+  "nama": "Angsa",
+  "file": "File:Sunset Park - Las Vegas (11044584144).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sunset_Park_-_Las_Vegas_(11044584144).jpg",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "artist": "Tomás Del Coro from Las Vegas, Nevada, USA"
+ },
+ "kalkun": {
+  "nama": "Kalkun",
+  "file": "File:Male north american turkey supersaturated.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Male_north_american_turkey_supersaturated.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "artist": "photo taken by Lupin on en:Wikipedia"
+ },
+ "babi": {
+  "nama": "Babi",
+  "file": "File:Pig farm Vampula 1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pig_farm_Vampula_1.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "kallerna"
+ },
+ "harimau": {
+  "nama": "Harimau",
+  "file": "File:Sumatran Tiger Berlin Tierpark.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sumatran_Tiger_Berlin_Tierpark.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Captain Herbert"
+ },
+ "singa": {
+  "nama": "Singa",
+  "file": "File:020 The lion king Snyggve in the Serengeti National Park Photo by Giles Laurent.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Giles Laurent"
+ },
+ "gajah": {
+  "nama": "Gajah",
+  "file": "File:Elephas maximus (Bandipur).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Elephas_maximus_(Bandipur).jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Yathin S Krishnappa"
+ },
+ "jerapah": {
+  "nama": "Jerapah",
+  "file": "File:Giraffe Mikumi National Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Giraffe_Mikumi_National_Park.jpg",
+  "license": "GFDL 1.2",
+  "licenseUrl": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+  "artist": "Muhammad Mahdi Karim Facebook The making of this document was supported by Wikimedia CH. (Submit your project!) For all "
+ },
+ "zebra": {
+  "nama": "Zebra",
+  "file": "File:Equus quagga burchellii - Etosha, 2014.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Equus_quagga_burchellii_-_Etosha,_2014.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Yathin S Krishnappa"
+ },
+ "beruang": {
+  "nama": "Beruang",
+  "file": "File:Sun-bear.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Sun-bear.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Rushenb"
+ },
+ "komodo": {
+  "nama": "Komodo",
+  "file": "File:202306 Varanus komodoensis.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:202306_Varanus_komodoensis.jpg",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "artist": "James Jolokia (james1203)"
+ },
+ "orangutan": {
+  "nama": "Orang Utan",
+  "file": "File:Orang Utan, Semenggok Forest Reserve, Sarawak, Borneo, Malaysia.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Orang_Utan,_Semenggok_Forest_Reserve,_Sarawak,_Borneo,_Malaysia.JPG",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "artist": "Eleifert"
+ },
+ "badak": {
+  "nama": "Badak",
+  "file": "File:Great-Indian-one-horned-rhinoceros-at-Kaziranga-national-park-in-Assam-India.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Great-Indian-one-horned-rhinoceros-at-Kaziranga-national-park-in-Assam-India.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Mayank1704"
+ },
+ "tapir": {
+  "nama": "Tapir",
+  "file": "File:Schabrackentapir Tapirus indicus Tiergarten-Nuernberg-1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Schabrackentapir_Tapirus_indicus_Tiergarten-Nuernberg-1.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Rufus46"
+ },
+ "rusa": {
+  "nama": "Rusa",
+  "file": "File:Javan Deer couple - Baluran NP - East Java (29505339513).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Javan_Deer_couple_-_Baluran_NP_-_East_Java_(29505339513).jpg",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "artist": "Francesco Veronesi from Italy"
+ },
+ "monyet": {
+  "nama": "Monyet",
+  "file": "File:Ubud Monkey Family.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ubud_Monkey_Family.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Deerpeter"
+ },
+ "tupai": {
+  "nama": "Tupai",
+  "file": "File:Callosciurus prevostii 2zz.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Callosciurus_prevostii_2zz.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Photo by David J. Stang"
+ },
+ "hiu": {
+  "nama": "Hiu",
+  "file": "File:Blacktip reef shark (Carcharhinus melanopterus) Moorea.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Blacktip_reef_shark_(Carcharhinus_melanopterus)_Moorea.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Charles J. Sharp"
+ },
+ "lumbalumba": {
+  "nama": "Lumba-lumba",
+  "file": "File:Tursiops truncatus 01-cropped.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tursiops_truncatus_01-cropped.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "NASA"
+ },
+ "gurita": {
+  "nama": "Gurita",
+  "file": "File:Octopus2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Octopus2.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "albert kok"
+ },
+ "cumi": {
+  "nama": "Cumi-cumi",
+  "file": "File:Calamar de arrecifes (Sepioteuthis lessoniana), Nosy Iranja, Madagascar, 2025-09-17, DD 134.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Calamar_de_arrecifes_(Sepioteuthis_lessoniana),_Nosy_Iranja,_Madagascar,_2025-09-17,_DD_134.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Diego Delso"
+ },
+ "uburubur": {
+  "nama": "Ubur-ubur",
+  "file": "File:Jelly cc11.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Jelly_cc11.jpg",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "artist": "Dan90266"
+ },
+ "kudalaut": {
+  "nama": "Kuda Laut",
+  "file": "File:Hal - Hippocampus kuda - 4.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hal_-_Hippocampus_kuda_-_4.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Emőke Dénes"
+ },
+ "bintanglaut": {
+  "nama": "Bintang Laut",
+  "file": "File:Bio.barnstar01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bio.barnstar01.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "artist": "Protoreaster_nodosus.jpg: Franz Xaver derivative work: JoJan at en.wikipedia"
+ },
+ "ular": {
+  "nama": "Ular",
+  "file": "File:M. viridis.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:M._viridis.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "TarnishedPath"
+ },
+ "buaya": {
+  "nama": "Buaya",
+  "file": "File:SaltwaterCrocodile('Maximo').jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:SaltwaterCrocodile(%27Maximo%27).jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Obtained from Molly Ebersold of the St. Augustine Alligator Farm"
+ },
+ "kadal": {
+  "nama": "Kadal",
+  "file": "File:Common sun skink (Eutropis multifasciata).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Common_sun_skink_(Eutropis_multifasciata).jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Charles J. Sharp"
+ },
+ "bunglon": {
+  "nama": "Bunglon",
+  "file": "File:Yemen Chameleon.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Yemen_Chameleon.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Kupos"
+ },
+ "tokek": {
+  "nama": "Tokek",
+  "file": "File:Gekko gecko 192144834.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gekko_gecko_192144834.jpg",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "artist": "Gerard Chartier"
+ },
+ "iguana": {
+  "nama": "Iguana",
+  "file": "File:Green Iguana In Florida.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Green_Iguana_In_Florida.jpg",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Ajoshi54"
+ },
+ "katak": {
+  "nama": "Katak",
+  "file": "File:Red-eyed Tree Frog (Agalychnis callidryas) 1.png",
+  "page": "https://commons.wikimedia.org/wiki/File:Red-eyed_Tree_Frog_(Agalychnis_callidryas)_1.png",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "artist": "Red-eyed Tree Frog (Agalychnis callidryas) 3.jpg: Geoff Gallice from Gainesville, FL, USA derivative work: B kimmel"
+ },
+ "semut": {
+  "nama": "Semut",
+  "file": "File:Red Weaver Ant, Oecophylla smaragdina.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Red_Weaver_Ant,_Oecophylla_smaragdina.jpg",
+  "license": "GFDL 1.2",
+  "licenseUrl": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+  "artist": "Muhammad Mahdi Karim"
+ },
+ "kupukupu": {
+  "nama": "Kupu-kupu",
+  "file": "File:Monarch Butterfly Danaus plexippus Male 2664px.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Monarch_Butterfly_Danaus_plexippus_Male_2664px.jpg",
+  "license": "GFDL 1.2",
+  "licenseUrl": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+  "artist": "Photo by and (c)2007 Derek Ramsey (Ram-Man)"
+ },
+ "nyamuk": {
+  "nama": "Nyamuk",
+  "file": "File:Aedes aegypti.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Aedes_aegypti.jpg",
+  "license": "GFDL 1.2",
+  "licenseUrl": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+  "artist": "Muhammad Mahdi Karim"
+ },
+ "labalaba": {
+  "nama": "Laba-laba",
+  "file": "File:PlatycryptusUndatusFemale.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:PlatycryptusUndatusFemale.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Kevincollins123"
+ },
+ "lele": {
+  "nama": "Lele",
+  "file": "File:Clarias gariepinus.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Clarias_gariepinus.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Unknown authorUnknown author"
+ },
+ "udang": {
+  "nama": "Udang",
+  "file": "File:Litopenaeus vannamei specimen.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Litopenaeus_vannamei_specimen.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Herman Gunawan, Bangka, Indonesia."
+ },
+ "k1000": {
+  "nama": "Uang kertas Rp1.000",
+  "file": "File:TE-2022-1000-depan.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:TE-2022-1000-depan.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Bank Indonesia"
+ },
+ "k2000": {
+  "nama": "Uang kertas Rp2.000",
+  "file": "File:TE-2022-2000-depan.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:TE-2022-2000-depan.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Bank Indonesia"
+ },
+ "k5000": {
+  "nama": "Uang kertas Rp5.000",
+  "file": "File:TE-2022-5000-depan.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:TE-2022-5000-depan.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Bank Indonesia"
+ },
+ "k10000": {
+  "nama": "Uang kertas Rp10.000",
+  "file": "File:TE-2022-10000-depan.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:TE-2022-10000-depan.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Bank Indonesia"
+ },
+ "k20000": {
+  "nama": "Uang kertas Rp20.000",
+  "file": "File:TE-2022-20000-depan.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:TE-2022-20000-depan.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Bank Indonesia"
+ },
+ "k50000": {
+  "nama": "Uang kertas Rp50.000",
+  "file": "File:TE-2022-50000-depan.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:TE-2022-50000-depan.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Bank Indonesia"
+ },
+ "k100000": {
+  "nama": "Uang kertas Rp100.000",
+  "file": "File:TE-2022-100000-depan.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:TE-2022-100000-depan.jpg",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "artist": "Bank Indonesia"
+ },
+ "c100": {
+  "nama": "Koin Rp100",
+  "file": "File:IDR 100 coin 2016 series obverse.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:IDR_100_coin_2016_series_obverse.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Jauhsekali"
+ },
+ "c200": {
+  "nama": "Koin Rp200",
+  "file": "File:IDR 200 coin 2016 series obverse.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:IDR_200_coin_2016_series_obverse.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Jauhsekali"
+ },
+ "c500": {
+  "nama": "Koin Rp500",
+  "file": "File:IDR 500 coin 2016 series obverse.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:IDR_500_coin_2016_series_obverse.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Jauhsekali"
+ },
+ "c1000": {
+  "nama": "Koin Rp1.000",
+  "file": "File:IDR 1000 coin 2016 series obverse.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:IDR_1000_coin_2016_series_obverse.jpg",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "artist": "Jauhsekali"
+ }
+}

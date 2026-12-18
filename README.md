@@ -1,58 +1,66 @@
-# Ayo Belajar! — MPI Tunagrahita Ringan
+# Si PINTAR
+
+**PINTAR: Pembelajaran Inklusif Numerasi dan LiTerasi untuk Aktivitas dan Kemandirian Rutin**
 
 Media Pembelajaran Interaktif (web app) untuk siswa **tunagrahita ringan** jenjang **SD, SMP, dan SMA**,
-berfokus pada **Literasi**, **Numerasi**, dan **Kemandirian**.
+ditemani maskot **Ciko si Beo** (beo Indonesia, *Gracula religiosa*).
 
-- Responsif: HP, tablet, laptop, PC
-- Bisa dipasang seperti aplikasi (PWA) dan **dibuka tanpa internet** setelah kunjungan pertama
-- Narasi suara bahasa Indonesia (memakai suara bawaan perangkat)
-- Dua cara belajar: **Belajar Sendiri** dan **Dengan Pendamping**
-- Panel guru (PIN) berisi kemajuan siswa dan ekspor CSV
+🌐 https://sipintar.grahita.workers.dev
 
-## Isi materi (14 modul)
+- **90 level** (10 level × 3 mapel × 3 jenjang) + **8 modul bonus Mengenal Hewan** (52 hewan, foto asli)
+- Aktivitas: kartu kenal, **flashcard** berbalik, pilihan bergambar, **puzzle gambar**, **puzzle kata/urutan (digeser)**,
+  **seret & kelompokkan**, cocokkan kata–gambar, lengkapi huruf, dan **simulasi belanja dengan uang Rupiah asli**
+- Semua aktivitas seret bisa juga dengan cara **ketuk–ketuk** (ketuk kepingan, lalu ketuk tujuannya)
+- Responsif (HP, tablet, laptop), bisa dipasang sebagai aplikasi (PWA) dan dibuka tanpa internet
+- Suara bahasa Indonesia yang ceria: tempo pelan, nada bervariasi per kalimat (bisa diatur di Panel Guru)
+- Dua cara belajar: **Belajar Sendiri** dan **Dengan Pendamping** (ada panduan & catatan tingkat bantuan)
+- **Akun guru** (daftar bebas): kemajuan siswa dari semua perangkat tersimpan di Cloudflare D1
+
+## Isi materi
 
 | Jenjang | Literasi | Numerasi | Kemandirian |
 |---|---|---|---|
-| SD | Huruf Vokal · Menyusun Suku Kata | Angka 1–5 · Angka 6–10 | Mencuci Tangan · Menggosok Gigi |
-| SMP | Membaca Tanda di Sekitar | Mengenal Uang · Membayar dengan Uang Pas | Kegiatan Pagi Hari |
-| SMA | Membaca Label & Petunjuk | Belanja & Uang Kembalian | Memasak Mi Instan · Aman di Jalan & Internet |
+| SD | Huruf vokal A, I, U, E, O (10 kata per huruf), suku kata, puzzle kata, nama hewan | Angka 1–100, puluhan, urutan, membandingkan, tambah & kurang ≤10 | Cuci tangan, gosok gigi, mandi, berpakaian, makan, potong kuku, batuk/bersin, buang sampah, membereskan kamar, anggota tubuh |
+| SMP | Tanda di sekolah & umum, benda di rumah, kata kerja, kalimat, puzzle kalimat, hari, daftar belanja, pesan singkat, jadwal | Koin & uang kertas, membandingkan & menghitung uang, bayar uang pas, jam tepat & setengah, tambah/kurang ≤20 | Kegiatan pagi & malam, merapikan kasur, menyapu, menyiapkan tas, potong kuku sendiri, batuk/bersin & masker, memilah sampah, melipat baju, aman di rumah |
+| SMA | Label kedaluwarsa, aturan obat, petunjuk, rambu, formulir, pesan, struk, jadwal, pengumuman, lowongan kerja | Uang Rupiah lengkap, jumlah uang, bayar pas ≤100 ribu, cukup/tidak, kembalian, total belanja, jam & menit, lama waktu, menabung, anggaran | Masak mi, menanak nasi, mencuci baju & piring, membersihkan rumah, mengelola sampah, kebersihan diri remaja, aman di jalan & internet, naik kendaraan umum |
+| Semua | **Mengenal Hewan**: peliharaan, ternak, hutan, laut, reptil & amfibi, serangga; rumah hewan; suara hewan | | |
 
-Jenis aktivitas: **kartu pengenalan**, **pilihan bergambar**, **menyusun urutan** (langkah/suku kata), dan **simulasi membayar**.
+Level terbuka berurutan (bisa dimatikan guru di Pengaturan). Modul hewan selalu terbuka.
 
-## Prinsip pedagogis yang diterapkan
+## Prinsip pedagogis
 
 | Prinsip | Wujud di aplikasi |
 |---|---|
-| Konkret → gambar → simbol | Gambar benda, uang, dan papan tanda yang mirip aslinya |
-| Satu instruksi per layar | Instruksi singkat dengan tombol 🔊 di posisi yang sama |
-| *Errorless learning* | Pilihan yang keliru hanya diredupkan (tidak ada silang merah); setelah 2 kali mencoba, jawaban benar diberi sorotan |
-| Penguatan positif | Pujian suara, efek suara, dan bintang (minimal 1 bintang setiap selesai) |
-| *Task analysis* | Keterampilan hidup dipecah menjadi langkah berurutan |
-| Hierarki bantuan (*prompting*) | Mode pendamping mencatat: Mandiri / Lisan / Contoh / Fisik |
-| Bebas tekanan | Tanpa batas waktu dan tanpa skor negatif |
+| Konkret → gambar → simbol | Foto hewan asli, gambar uang Rupiah asli, papan tanda yang mirip aslinya |
+| Satu instruksi per layar | Ciko menyampaikan instruksi lewat gelembung + suara; ketuk Ciko untuk mengulang |
+| *Errorless learning* | Jawaban keliru hanya diredupkan / kepingan kembali ke tempatnya; setelah 2 kali mencoba, jawaban benar disorot |
+| Penguatan positif | Pujian bervariasi, Ciko melompat & mengepak, konfeti, bintang (minimal 1) |
+| *Task analysis* | Keterampilan hidup dipecah menjadi langkah berurutan (puzzle langkah) |
+| Hierarki bantuan | Mode pendamping mencatat: Mandiri / Lisan / Contoh / Fisik |
+| Bebas tekanan | Tanpa batas waktu dan tanpa skor negatif; animasi bisa dikurangi |
 
 ## Struktur folder
 
 ```
-public/                  ← semua file yang di-hosting
-  index.html
-  manifest.webmanifest   ← PWA
-  sw.js                  ← service worker (offline)
-  _headers               ← header HTTP untuk Cloudflare
+src/worker.js            ← API akun guru & sinkronisasi (Cloudflare Worker + D1)
+public/                  ← tampilan (tanpa build step)
+  index.html, sw.js, manifest.webmanifest, _headers
   css/style.css
-  icons/
+  img/hewan/*.webp       ← foto hewan (Wikimedia Commons)
+  img/uang/*.webp        ← uang Rupiah (Bank Indonesia, bertanda SPESIMEN)
+  data/kredit.json       ← sumber & lisensi setiap gambar
   js/
-    app.js               ← layar siswa & alur belajar
-    guru.js              ← panel guru
-    activities.js        ← template aktivitas (kenal, pilih, urut, bayar)
-    content.js           ← ISI MATERI (ubah di sini)
-    store.js             ← penyimpanan data (localStorage)
-    speech.js, sfx.js    ← suara
-    ui.js, util.js       ← komponen bantu
-wrangler.jsonc           ← konfigurasi Cloudflare
+    app.js               ← layar siswa, peta level, alur bermain
+    guru.js              ← panel guru (masuk/daftar, dasbor, pengaturan)
+    api.js               ← komunikasi dengan server
+    activities.js        ← template aktivitas
+    mascot.js            ← maskot Ciko (SVG beranimasi)
+    dnd.js, effects.js   ← seret-lepas, konfeti
+    visual.js            ← gambar kartu (foto, uang, jam, blok, papan, struk, chat…)
+    content/             ← ISI MATERI: sd.js, smp.js, sma.js, hewan.js, lib.js, index.js
+    store.js, speech.js, sfx.js, ui.js, util.js
+wrangler.jsonc
 ```
-
-Tanpa *build step*: file di `public/` langsung disajikan apa adanya.
 
 ## Menjalankan di komputer sendiri
 
@@ -61,45 +69,52 @@ npm install
 npm run dev
 ```
 
-Buka http://localhost:8787. Service worker sengaja tidak aktif di `localhost` agar perubahan langsung terlihat.
+Buka http://localhost:8787. Database D1 lokal dibuat otomatis. Service worker tidak aktif di `localhost`.
 
 ## Deploy ke Cloudflare
 
-### Cara A — lewat GitHub (otomatis tiap `git push`)
-1. Buat repository di GitHub, lalu push folder ini.
-2. Buka Cloudflare Dashboard → **Workers & Pages** → **Create** → **Import a repository**.
-3. Pilih repository tersebut. Isian bawaan sudah benar: *build command* dikosongkan dan *deploy command* `npx wrangler deploy`.
-4. Setelah selesai, aplikasi tersedia di `https://tuna.grahita.workers.dev`.
+1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Import a repository** → pilih repo ini.
+2. Pastikan nama Worker **`sipintar`** (sesuai `wrangler.jsonc`). *Build command* kosong, *deploy command* `npx wrangler deploy`.
+3. Database D1 `sipintar-db` **dibuat otomatis** saat deploy pertama, dan tabelnya dibuat otomatis oleh Worker. Tidak perlu setup manual.
+4. Aplikasi tersedia di `https://sipintar.grahita.workers.dev`. Setiap `git push` ke `main` akan men-deploy ulang.
 
-### Cara B — langsung dari komputer
-```bash
-npx wrangler login
-npm run deploy
+Atau dari komputer: `npx wrangler login` lalu `npm run deploy`.
+
+Setiap memperbarui aplikasi, naikkan `VERSION` di `public/sw.js` agar perangkat siswa mendapat versi baru.
+
+## Akun guru & data
+
+- Guru **daftar** dengan nama, email, dan kata sandi (≥ 8 karakter). Kata sandi disimpan sebagai hash PBKDF2.
+- Siswa tetap bisa belajar tanpa akun; data disimpan di perangkat. Saat guru masuk di perangkat itu,
+  profil siswa dan hasil belajarnya dikirim ke akun guru (otomatis setiap level selesai, dan saat online kembali).
+- Panel Guru: dasbor kemajuan per mapel & level, pengaturan suara, peta materi, unduh CSV, cadangan JSON.
+
+## Menambah materi
+
+Materi ada di `public/js/content/`. Contoh satu level:
+
+```js
+mod('sd-lit-1', 'SD', 'literasi', 1, 'A', 'Huruf Vokal A', 'Tujuan…', [
+  fc('Kartu Kata', [{ emoji: '🍎', word: 'APEL', hl: 'A' }]),
+  pilih('Mana Apel?', [{ prompt: 'Mana apel?', options: [{ emoji: '🍎' }, { emoji: '🍌' }] }]),
+]);
 ```
 
-### Setiap kali memperbarui aplikasi
-Naikkan versi di `public/sw.js` (misalnya `const VERSION = 'v2'`) agar perangkat siswa mendapat versi terbaru.
+Pada soal pilihan, **opsi pertama selalu jawaban benar** (urutan diacak saat tampil).
 
-## Menambah atau mengubah materi
+## Sumber gambar
 
-Semua materi ada di `public/js/content.js`. Salin satu modul, ganti `id`, `level`, `subject`, lalu isinya.
-Untuk soal pilihan, **opsi pertama selalu jawaban benar** (urutannya diacak otomatis saat tampil).
-
-## Data & privasi
-
-- Data siswa disimpan **di browser perangkat masing-masing** (localStorage), tidak dikirim ke server.
-- Panel Guru → Data: unduh **CSV** riwayat belajar, atau **cadangan JSON** untuk memindahkan data ke perangkat lain.
-- PIN awal panel guru adalah **1234**. Segera ganti di Panel Guru → Pengaturan.
-
-### Kapan perlu Cloudflare D1?
-Belum perlu untuk lomba. D1 berguna bila guru ingin melihat kemajuan **semua siswa dari banyak perangkat** dalam satu dasbor.
-Struktur data di `store.js` sudah disiapkan agar mudah dipindahkan ke D1.
+- Foto hewan: Wikimedia Commons (CC BY / CC BY-SA / domain publik). Daftar lengkap di aplikasi: **Sumber gambar & lisensi**.
+- Uang kertas Rupiah TE 2022: gambar spesimen dari Bank Indonesia via Wikimedia Commons; koin: Wikimedia Commons (CC BY-SA).
+  Gambar uang dipakai hanya sebagai media pembelajaran, beresolusi rendah, dan bertanda **SPESIMEN**
+  (lihat UU No. 7 Tahun 2011 tentang Mata Uang).
 
 ## Suara bahasa Indonesia
 
-Bila suara tidak terdengar atau logatnya bukan bahasa Indonesia:
-- **Android**: pasang "Speech Services by Google", lalu unduh suara Bahasa Indonesia
+Suara memakai mesin suara (TTS) bawaan perangkat. Yang paling natural & ekspresif:
+**Microsoft Edge** ("Microsoft Gadis Online (Natural)") atau **Google Chrome** ("Google Bahasa Indonesia").
+- **Android**: pasang "Speech Services by Google", unduh suara Bahasa Indonesia
 - **Windows**: Pengaturan → Waktu & Bahasa → Ucapan → tambahkan Bahasa Indonesia
 - **iPhone/iPad**: Pengaturan → Aksesibilitas → Konten Lisan → Suara → Indonesia
 
-Status suara bisa dicek di Panel Guru → Pengaturan.
+Kecepatan dan nada bisa diatur di Panel Guru → Pengaturan.

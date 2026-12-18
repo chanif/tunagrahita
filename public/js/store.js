@@ -1,29 +1,41 @@
 // Penyimpanan data di perangkat (localStorage).
-// Struktur ini sengaja dibuat sederhana agar mudah dipindah ke Cloudflare D1 nanti.
+// Bila guru masuk (login), profil & hasil belajar juga dikirim ke server (Cloudflare D1) lewat api.js.
 
-const KEY = 'mpi-tg.v1';
+const KEY = 'sipintar.v2';
+const OLD_KEY = 'mpi-tg.v1';
 
 const DEFAULTS = {
   profiles: [], // { id, name, avatar, level: 'SD'|'SMP'|'SMA', mode: 'mandiri'|'pendamping', createdAt }
   activeId: null,
   progress: {}, // progress[profileId][moduleId] = { best, last, plays, at }
-  log: [], // riwayat sesi: { pid, mid, at, level, mode, stars, correct, total, wrong, help, seconds }
-  settings: { rate: 0.9, scale: 1, autoRead: true, sound: true, reduceMotion: false, pin: '1234' },
+  log: [], // riwayat sesi: { id, pid, mid, at, level, mode, stars, correct, total, wrong, help, seconds, synced }
+  teacher: null, // { id, name, email, school } — guru yang sedang masuk di perangkat ini
+  settings: {
+    rate: 0.85, // kecepatan suara (lebih pelan dari normal)
+    pitch: 1.0, // nada dasar (tidak terlalu tinggi agar tidak cempreng)
+    voiceName: '', // kosong = pilih otomatis
+    scale: 1,
+    autoRead: true,
+    sound: true,
+    reduceMotion: false,
+    lockLevels: true, // level berikutnya terbuka setelah level sebelumnya selesai
+  },
 };
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
+const newId = () =>
+  crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 
 function normalize(s) {
-  return {
-    ...clone(DEFAULTS),
-    ...s,
-    settings: { ...DEFAULTS.settings, ...(s.settings || {}) },
-  };
+  const st = { ...clone(DEFAULTS), ...s, settings: { ...DEFAULTS.settings, ...(s.settings || {}) } };
+  st.log = (st.log || []).map((l) => ({ ...l, id: l.id || newId() }));
+  delete st.settings.pin;
+  return st;
 }
 
 function load() {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY);
     if (raw) return normalize(JSON.parse(raw));
   } catch {
     /* data rusak: mulai dari awal */
@@ -42,16 +54,21 @@ function save() {
   }
   listeners.forEach((fn) => fn(state));
 }
+save();
 
 export const onChange = (fn) => listeners.add(fn);
-
-const newId = () =>
-  crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 
 // ---- Pengaturan ----
 export const settings = () => state.settings;
 export function setSetting(key, value) {
   state.settings[key] = value;
+  save();
+}
+
+// ---- Guru ----
+export const teacher = () => state.teacher;
+export function setTeacher(t) {
+  state.teacher = t;
   save();
 }
 
@@ -73,7 +90,7 @@ export function addProfile(data) {
 export function updateProfile(id, patch) {
   const p = profileById(id);
   if (!p) return;
-  Object.assign(p, patch);
+  Object.assign(p, patch, { updatedAt: new Date().toISOString() });
   save();
 }
 export function deleteProfile(id) {
@@ -96,24 +113,41 @@ export function recordSession(pid, mid, r) {
     plays: (prev?.plays || 0) + 1,
     at,
   };
-  state.log.push({ pid, mid, at, ...r });
+  state.log.push({ id: newId(), pid, mid, at, ...r, synced: false });
   save();
 }
 
 export const sessions = (pid) => (pid ? state.log.filter((l) => l.pid === pid) : state.log);
 
+// ---- Sinkronisasi ----
+export function syncPayload() {
+  return {
+    students: state.profiles,
+    results: state.log.filter((l) => !l.synced).map(({ synced, ...r }) => r),
+  };
+}
+export function markSynced(ids) {
+  const set = new Set(ids);
+  state.log.forEach((l) => set.has(l.id) && (l.synced = true));
+  save();
+}
+
 // ---- Cadangan data ----
-export const exportData = () => clone(state);
+export const exportData = () => {
+  const { teacher, ...rest } = clone(state);
+  return rest;
+};
 export function importData(obj) {
   if (!obj || !Array.isArray(obj.profiles) || typeof obj.progress !== 'object') {
     throw new Error('Berkas cadangan tidak dikenali.');
   }
+  const t = state.teacher;
   state = normalize(obj);
+  state.teacher = t;
   save();
 }
 export function resetAll() {
-  const keep = state.settings;
-  state = clone(DEFAULTS);
-  state.settings = keep;
+  const keep = { settings: state.settings, teacher: state.teacher };
+  state = { ...clone(DEFAULTS), ...keep };
   save();
 }

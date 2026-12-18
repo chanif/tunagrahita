@@ -1,13 +1,20 @@
-// Konfigurasi Cloudflare Workers (Static Assets).
-// Situs ini 100% file statis: tidak ada biaya server, disajikan dari CDN Cloudflare (termasuk Jakarta).
+// Konfigurasi Cloudflare Workers untuk Si PINTAR.
+// URL: https://sipintar.grahita.workers.dev
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "tuna",
+  "name": "sipintar",
+  "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./public",
-    "not_found_handling": "single-page-application"
-  }
-  // Nanti bila butuh database (Cloudflare D1) untuk menyimpan data siswa di server,
-  // tambahkan "main": "src/worker.js" dan blok "d1_databases" di sini.
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Hanya /api/* yang diproses Worker; file lain langsung disajikan CDN (gratis & cepat).
+    "run_worker_first": ["/api/*"]
+  },
+  // Database akun guru & hasil belajar.
+  // database_id sengaja dikosongkan: saat deploy pertama, Wrangler MEMBUAT database ini otomatis.
+  // Tabel dibuat sendiri oleh Worker saat pertama dipakai.
+  "d1_databases": [{ "binding": "DB", "database_name": "sipintar-db" }],
+  "observability": { "enabled": true }
 }

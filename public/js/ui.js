@@ -3,10 +3,13 @@ import { h } from './util.js';
 import { speak } from './speech.js';
 import { sfx } from './sfx.js';
 
+export const APP_NAME = 'Si PINTAR';
+export const APP_LONG = 'Pembelajaran Inklusif Numerasi dan LiTerasi untuk Aktivitas dan Kemandirian Rutin';
+
 export const AVATARS = ['🐱', '🐶', '🐰', '🦊', '🐼', '🐨', '🐯', '🦁', '🐸', '🐵', '🐧', '🦄'];
 
 export const MODES = [
-  { value: 'mandiri', icon: '🧒', label: 'Belajar Sendiri', desc: 'Suara memandu setiap langkah', say: 'Belajar sendiri.' },
+  { value: 'mandiri', icon: '🧒', label: 'Belajar Sendiri', desc: 'Ciko memandu setiap langkah', say: 'Belajar sendiri.' },
   { value: 'pendamping', icon: '🧑‍🏫', label: 'Dengan Pendamping', desc: 'Ada panduan & catatan untuk guru/orang tua', say: 'Belajar dengan pendamping.' },
 ];
 
@@ -17,6 +20,16 @@ export const HELP = [
   { value: 'contoh', icon: '👀', label: 'Diberi Contoh', desc: 'Pendamping memperagakan' },
   { value: 'fisik', icon: '🤝', label: 'Bantuan Fisik', desc: 'Dipandu tangan' },
 ];
+
+/** Logo + kepanjangan Si PINTAR. */
+export function brand({ small = false } = {}) {
+  return h(
+    'div',
+    { class: `brand ${small ? 'brand-kecil' : ''}` },
+    h('div', { class: 'brand-nama' }, h('span', { class: 'brand-si' }, 'Si '), ...[...'PINTAR'].map((c, i) => h('span', { class: `brand-huruf h${i}` }, c))),
+    small ? null : h('div', { class: 'brand-panjang' }, APP_LONG)
+  );
+}
 
 /** Pindah layar. Jika alamatnya sama, layar digambar ulang. */
 export function go(path) {
