@@ -1,0 +1,13 @@
+{
+  "name": "mpi-tunagrahita",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Media Pembelajaran Interaktif untuk siswa tunagrahita ringan (SD, SMP, SMA): literasi, numerasi, kemandirian.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

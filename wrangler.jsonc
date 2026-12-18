@@ -1,0 +1,13 @@
+// Konfigurasi Cloudflare Workers (Static Assets).
+// Situs ini 100% file statis: tidak ada biaya server, disajikan dari CDN Cloudflare (termasuk Jakarta).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mpi-tunagrahita",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  }
+  // Nanti bila butuh database (Cloudflare D1) untuk menyimpan data siswa di server,
+  // tambahkan "main": "src/worker.js" dan blok "d1_databases" di sini.
+}

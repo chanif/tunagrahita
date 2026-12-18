@@ -1,0 +1,91 @@
+// Komponen antarmuka yang dipakai bersama oleh layar siswa dan layar guru.
+import { h } from './util.js';
+import { speak } from './speech.js';
+import { sfx } from './sfx.js';
+
+export const AVATARS = ['🐱', '🐶', '🐰', '🦊', '🐼', '🐨', '🐯', '🦁', '🐸', '🐵', '🐧', '🦄'];
+
+export const MODES = [
+  { value: 'mandiri', icon: '🧒', label: 'Belajar Sendiri', desc: 'Suara memandu setiap langkah', say: 'Belajar sendiri.' },
+  { value: 'pendamping', icon: '🧑‍🏫', label: 'Dengan Pendamping', desc: 'Ada panduan & catatan untuk guru/orang tua', say: 'Belajar dengan pendamping.' },
+];
+
+// Tingkat bantuan (hierarki prompting) yang dicatat pendamping.
+export const HELP = [
+  { value: 'mandiri', icon: '🌟', label: 'Mandiri', desc: 'Tanpa bantuan' },
+  { value: 'lisan', icon: '💬', label: 'Bantuan Lisan', desc: 'Diberi petunjuk kata-kata' },
+  { value: 'contoh', icon: '👀', label: 'Diberi Contoh', desc: 'Pendamping memperagakan' },
+  { value: 'fisik', icon: '🤝', label: 'Bantuan Fisik', desc: 'Dipandu tangan' },
+];
+
+/** Pindah layar. Jika alamatnya sama, layar digambar ulang. */
+export function go(path) {
+  if (location.hash === '#' + path) window.dispatchEvent(new HashChangeEvent('hashchange'));
+  else location.hash = '#' + path;
+}
+
+export function confirmBox(text, onYes, { yes = 'Ya', no = 'Tidak' } = {}) {
+  const close = () => dlg.remove();
+  const dlg = h(
+    'div',
+    { class: 'modal', role: 'dialog', 'aria-modal': 'true' },
+    h(
+      'div',
+      { class: 'modal-kotak' },
+      h('p', {}, text),
+      h(
+        'div',
+        { class: 'navigasi' },
+        h('button', { class: 'btn btn-biasa', onclick: close }, no),
+        h('button', { class: 'btn btn-utama', onclick: () => (close(), onYes()) }, yes)
+      )
+    )
+  );
+  document.body.append(dlg);
+  dlg.querySelector('.btn-utama').focus();
+  speak(text);
+}
+
+export function topbar({ back, title, right }) {
+  return h(
+    'header',
+    { class: 'topbar' },
+    back ? h('button', { class: 'btn-ikon', 'aria-label': 'Kembali', onclick: back }, '⬅️') : h('span', { class: 'spacer' }),
+    h('h1', {}, title),
+    right || h('span', { class: 'spacer' })
+  );
+}
+
+export function stars(n) {
+  return h(
+    'span',
+    { class: 'bintang-kecil', 'aria-label': `${n} bintang` },
+    [1, 2, 3].map((k) => h('span', { class: k <= n ? 'on' : 'off' }, '★'))
+  );
+}
+
+/** Kelompok tombol pilihan (seperti radio button, tetapi besar). */
+export function choiceGroup(items, current, onPick) {
+  const wrap = h('div', { class: 'pilihan', role: 'radiogroup' });
+  const btns = items.map((it) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'pilihan-btn',
+        role: 'radio',
+        'aria-checked': String(it.value === current),
+        onclick: () => {
+          btns.forEach((b, k) => b.setAttribute('aria-checked', String(items[k].value === it.value)));
+          sfx.tap();
+          onPick(it.value, it);
+        },
+      },
+      it.icon ? h('span', { class: 'pilihan-ikon', 'aria-hidden': 'true' }, it.icon) : null,
+      h('span', { class: 'pilihan-label' }, it.label),
+      it.desc ? h('small', {}, it.desc) : null
+    )
+  );
+  wrap.append(...btns);
+  return wrap;
+}
