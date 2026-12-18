@@ -2,7 +2,7 @@
 // Situs ini 100% file statis: tidak ada biaya server, disajikan dari CDN Cloudflare (termasuk Jakarta).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "mpi-tunagrahita",
+  "name": "tuna",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./public",

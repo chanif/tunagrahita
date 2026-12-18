@@ -69,7 +69,7 @@ Buka http://localhost:8787. Service worker sengaja tidak aktif di `localhost` ag
 1. Buat repository di GitHub, lalu push folder ini.
 2. Buka Cloudflare Dashboard → **Workers & Pages** → **Create** → **Import a repository**.
 3. Pilih repository tersebut. Isian bawaan sudah benar: *build command* dikosongkan dan *deploy command* `npx wrangler deploy`.
-4. Setelah selesai, aplikasi tersedia di `https://mpi-tunagrahita.<akun-anda>.workers.dev`.
+4. Setelah selesai, aplikasi tersedia di `https://tuna.grahita.workers.dev`.
 
 ### Cara B — langsung dari komputer
 ```bash
