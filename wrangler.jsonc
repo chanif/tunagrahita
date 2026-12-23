@@ -1,8 +1,8 @@
 // Konfigurasi Cloudflare Workers untuk Si PINTAR.
-// URL: https://sipintar.grahita.workers.dev
+// URL: https://tuna.grahita.workers.dev
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "sipintar",
+  "name": "tuna",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "assets": {

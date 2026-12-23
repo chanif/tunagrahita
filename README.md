@@ -5,7 +5,7 @@
 Media Pembelajaran Interaktif (web app) untuk siswa **tunagrahita ringan** jenjang **SD, SMP, dan SMA**,
 ditemani maskot **Ciko si Beo** (beo Indonesia, *Gracula religiosa*).
 
-🌐 https://sipintar.grahita.workers.dev
+🌐 https://tuna.grahita.workers.dev
 
 - **90 level** (10 level × 3 mapel × 3 jenjang) + **8 modul bonus Mengenal Hewan** (52 hewan, foto asli)
 - Aktivitas: kartu kenal, **flashcard** berbalik, pilihan bergambar, **puzzle gambar**, **puzzle kata/urutan (digeser)**,
@@ -74,9 +74,9 @@ Buka http://localhost:8787. Database D1 lokal dibuat otomatis. Service worker ti
 ## Deploy ke Cloudflare
 
 1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Import a repository** → pilih repo ini.
-2. Pastikan nama Worker **`sipintar`** (sesuai `wrangler.jsonc`). *Build command* kosong, *deploy command* `npx wrangler deploy`.
+2. Pastikan nama Worker **`tuna`** (sesuai `wrangler.jsonc`). *Build command* kosong, *deploy command* `npx wrangler deploy`.
 3. Database D1 `sipintar-db` **dibuat otomatis** saat deploy pertama, dan tabelnya dibuat otomatis oleh Worker. Tidak perlu setup manual.
-4. Aplikasi tersedia di `https://sipintar.grahita.workers.dev`. Setiap `git push` ke `main` akan men-deploy ulang.
+4. Aplikasi tersedia di `https://tuna.grahita.workers.dev`. Setiap `git push` ke `main` akan men-deploy ulang.
 
 Atau dari komputer: `npx wrangler login` lalu `npm run deploy`.
 
