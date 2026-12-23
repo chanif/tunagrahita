@@ -1,6 +1,7 @@
 // Komponen antarmuka yang dipakai bersama oleh layar siswa dan layar guru.
 import { h } from './util.js';
-import { speak } from './speech.js';
+import { speak, stopSpeak } from './speech.js';
+import * as store from './store.js';
 import { sfx } from './sfx.js';
 
 export const APP_NAME = 'Si PINTAR';
@@ -101,4 +102,26 @@ export function choiceGroup(items, current, onPick) {
   );
   wrap.append(...btns);
   return wrap;
+}
+
+/** Tombol suara ON/OFF: selalu terlihat di pojok kiri bawah pada semua halaman. */
+export function pasangTombolSuara() {
+  const ikon = h('span', { 'aria-hidden': 'true' });
+  const teks = h('span', {});
+  const btn = h('button', { class: 'tombol-suara', type: 'button', role: 'switch', 'aria-label': 'Suara pembacaan teks' }, ikon, teks);
+  const segarkan = () => {
+    const on = store.settings().tts;
+    ikon.textContent = on ? '🔊' : '🔇';
+    teks.textContent = on ? 'ON' : 'OFF';
+    btn.setAttribute('aria-checked', String(on));
+  };
+  btn.addEventListener('click', () => {
+    const on = !store.settings().tts;
+    store.setSetting('tts', on);
+    if (on) speak('Suara sudah menyala!');
+    else stopSpeak();
+  });
+  store.onChange(segarkan);
+  segarkan();
+  document.body.append(btn);
 }

@@ -85,6 +85,7 @@ let token = 0;
 export function speak(text, { mood = 'biasa' } = {}) {
   if (!synth || !text) return;
   stopSpeak();
+  if (!settings().tts) return; // sakelar suara OFF: berlaku untuk seluruh aplikasi
   const my = ++token;
   // Jeda kecil: beberapa browser gagal bicara bila speak() tepat setelah cancel().
   timer = setTimeout(() => {

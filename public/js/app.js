@@ -1,15 +1,15 @@
-import { LEVELS, SUBJECTS, moduleById, modulesFor } from './content/index.js';
+import { SUBJECTS, moduleById, modulesFor } from './content/index.js';
 import * as store from './store.js';
 import * as api from './api.js';
 import { speak, stopSpeak } from './speech.js';
 import { sfx } from './sfx.js';
-import { h, fill } from './util.js';
-import { ACTIVITIES } from './activities.js';
-import { renderGuru } from './guru.js';
+import { h, fill, terbilang } from './util.js';
+import { ACTIVITIES, ACTIVITY_HELP, jumlahSoal } from './activities.js';
+import { renderGuru, renderAuth, renderPilihJenjang } from './guru.js';
 import { createMascot, MASCOT_NAME } from './mascot.js';
 import { confetti, burstAt } from './effects.js';
 import { resetDnd } from './dnd.js';
-import { AVATARS, MODES, HELP, go, confirmBox, topbar, stars, choiceGroup, brand, APP_NAME } from './ui.js';
+import { AVATARS, MODES, HELP, go, confirmBox, topbar, stars, choiceGroup, brand, pasangTombolSuara, APP_NAME } from './ui.js';
 
 const app = document.getElementById('app');
 
@@ -49,23 +49,32 @@ function mascotRow(text, sayText, size = 'md') {
 }
 
 // ---------- Router ----------
+let sedangMain = false;
+
 function route() {
+  sedangMain = false;
   stopSpeak();
   resetDnd();
   document.querySelectorAll('.modal').forEach((m) => m.remove());
   window.scrollTo(0, 0);
   const parts = (location.hash.replace(/^#/, '') || '/').split('/').filter(Boolean);
+  const t = store.teacher();
   const p = store.activeProfile();
   setTema(parts[0] === 'belajar' || parts[0] === 'modul' ? '' : 'beranda');
 
-  if (parts[0] === 'guru') return renderGuru(app);
   if (parts[0] === 'kredit') return screenCredits();
+  // Gerbang: harus masuk dengan akun, dan akun harus sudah punya jenjang.
+  if (!t) return renderAuth(app, route);
+  if (!t.level) return renderPilihJenjang(app, route);
+  if (parts[0] === 'guru') return renderGuru(app);
   if (parts[0] === 'profil-baru') return screenNewProfile();
   if (p && parts[0] === 'belajar' && SUBJECTS[parts[1]]) return screenLevels(p, parts[1]);
   if (p && parts[0] === 'belajar') return screenSubjects(p);
   if (p && parts[0] === 'modul') {
     const m = moduleById(parts[1]);
-    if (m) return screenPlay(p, m);
+    // Jenjang terkunci pada akun: alamat level milik jenjang lain ditolak.
+    if (m && (m.level === t.level || m.level === '*')) return screenPetunjuk(p, m);
+    if (m) return go('/belajar');
   }
   return screenProfiles();
 }
@@ -113,7 +122,7 @@ function screenProfiles() {
       h(
         'footer',
         { class: 'kaki' },
-        h('button', { class: 'btn btn-biasa', onclick: () => go('/guru') }, store.teacher() ? `🧑‍🏫 Panel Guru (${store.teacher().name})` : '🧑‍🏫 Masuk untuk Guru'),
+        h('button', { class: 'btn btn-biasa', onclick: () => go('/guru') }, `🧑‍🏫 Panel Guru (${store.teacher().name} · ${store.teacher().level})`),
         h('button', { class: 'tautan', onclick: () => go('/kredit') }, 'Sumber gambar & lisensi')
       )
     )
@@ -123,8 +132,10 @@ function screenProfiles() {
 
 // ---------- Layar: profil baru ----------
 function screenNewProfile() {
-  const f = { avatar: AVATARS[0], level: 'SD', mode: 'mandiri' };
-  const nameIn = h('input', { class: 'input', type: 'text', maxlength: '20', placeholder: 'Tulis nama', autocomplete: 'off', id: 'nama' });
+  // Isian disimpan otomatis, jadi tidak hilang bila halaman tertutup sebelum disimpan.
+  const f = { avatar: AVATARS[0], mode: 'mandiri', name: '', ...store.form('siswa') };
+  const catat = () => store.setForm('siswa', { ...f, name: nameIn.value });
+  const nameIn = h('input', { class: 'input', type: 'text', maxlength: '20', placeholder: 'Tulis nama', autocomplete: 'off', id: 'nama', value: f.name, oninput: () => catat() });
   const err = h('p', { class: 'galat', 'aria-live': 'polite' });
   const avatarGrid = h(
     'div',
@@ -139,6 +150,7 @@ function screenNewProfile() {
           'aria-checked': String(a === f.avatar),
           onclick: (e) => {
             f.avatar = a;
+            catat();
             avatarGrid.querySelectorAll('.avatar-btn').forEach((b) => b.setAttribute('aria-checked', String(b === e.currentTarget)));
             sfx.tap();
           },
@@ -155,7 +167,8 @@ function screenNewProfile() {
       nameIn.focus();
       return;
     }
-    store.addProfile({ name, ...f });
+    store.addProfile({ ...f, name });
+    store.setForm('siswa', null);
     api.sync().catch(() => {});
     sfx.benar();
     go('/belajar');
@@ -174,18 +187,17 @@ function screenNewProfile() {
         err,
         h('div', { class: 'form-label' }, '2. Pilih gambar'),
         avatarGrid,
-        h('div', { class: 'form-label' }, '3. Jenjang sekolah'),
-        choiceGroup(Object.entries(LEVELS).map(([value, l]) => ({ value, icon: l.icon, label: l.label, desc: l.full })), f.level, (v) => (f.level = v)),
-        h('div', { class: 'form-label' }, '4. Cara belajar'),
+        h('div', { class: 'form-label' }, '3. Cara belajar'),
         choiceGroup(MODES, f.mode, (v, it) => {
           f.mode = v;
+          catat();
           speak(it.say);
         }),
         h('div', { class: 'navigasi' }, h('button', { class: 'btn btn-utama btn-lebar', onclick: save }, 'Simpan & Mulai ✅'))
       )
     )
   );
-  autoSay('Siswa baru! Tulis nama, pilih gambar, jenjang, dan cara belajar.', 'ceria');
+  autoSay('Siswa baru! Tulis nama, pilih gambar, dan cara belajar.', 'ceria');
 }
 
 // ---------- Layar: pilih mapel ----------
@@ -221,26 +233,6 @@ function screenSubjects(p) {
             h('span', { class: 'mapel-progres' }, h('span', { class: 'bar' }, h('i', { style: `width:${(done / mods.length) * 100}%` })), `${done}/${mods.length} level`)
           );
         })
-      ),
-      h(
-        'div',
-        { class: 'ganti-jenjang' },
-        h('span', {}, 'Jenjang:'),
-        Object.keys(LEVELS).map((lv) =>
-          h(
-            'button',
-            {
-              class: 'btn-kecil',
-              'aria-pressed': String(lv === p.level),
-              onclick: () => {
-                store.updateProfile(p.id, { level: lv });
-                api.sync().catch(() => {});
-                route();
-              },
-            },
-            lv
-          )
-        )
       )
     )
   );
@@ -295,7 +287,7 @@ function screenLevels(p, subjectKey) {
               h('span', { class: 'nomor' }, open ? String(m.no) : '🔒'),
               h('span', { class: 'ikon-level', 'aria-hidden': 'true' }, m.icon)
             ),
-            h('div', { class: 'info-level' }, h('b', {}, m.title), pr ? stars(pr.best) : open ? h('span', { class: 'lencana baru' }, 'Ayo main!') : null)
+            h('div', { class: 'info-level' }, h('b', {}, m.title), pr ? stars(pr.best) : null, open && draftSah(p, m) ? h('span', { class: 'lencana baru' }, '▶️ Lanjutkan') : !pr && open ? h('span', { class: 'lencana baru' }, 'Ayo main!') : null)
           );
         })
       )
@@ -305,12 +297,86 @@ function screenLevels(p, subjectKey) {
   app.querySelector('.berikutnya')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
+// ---------- Autosave kuis ----------
+/** Penanda isi materi. Bila materi berubah setelah pembaruan aplikasi, simpanan lama tidak dipakai. */
+const sidikMateri = (m) => JSON.stringify(m.activities).length;
+function draftSah(p, m) {
+  const d = store.draftOf(p.id, m.id);
+  return d && d.v === sidikMateri(m) && d.ai < m.activities.length ? d : null;
+}
+
+// ---------- Layar: petunjuk sebelum kuis ----------
+function screenPetunjuk(p, m) {
+  setTema(m.subject);
+  const draft = draftSah(p, m);
+  const soal = m.activities.reduce((a, x) => a + jumlahSoal(x), 0);
+  const jenis = [...new Set(m.activities.map((a) => a.type))].map((type) => ({
+    ...ACTIVITY_HELP[type],
+    n: m.activities.filter((a) => a.type === type).reduce((a, x) => a + jumlahSoal(x), 0),
+  }));
+  const sapa = draft ? 'Jawabanmu masih tersimpan. Ayo lanjutkan!' : 'Baca petunjuknya dulu, lalu tekan Mulai Kuis!';
+  const ucap = draft ? sapa : `Level ${m.no}. ${m.title}. Ada ${terbilang(soal)} soal. ${jenis.map((j) => j.cara).join(' ')} Hijau artinya benar. Merah artinya salah, dan kamu boleh mencoba lagi. Kalau siap, tekan Mulai Kuis!`;
+  const mr = mascotRow(sapa, ucap, 'sm');
+  const mulai = (d) => {
+    sfx.tap();
+    if (!d) store.saveDraft(p.id, m.id, null);
+    screenPlay(p, m, d);
+  };
+  const kotak = (icon, judul, ...isi) => h('section', { class: 'petunjuk-kotak' }, h('h3', {}, h('span', { 'aria-hidden': 'true' }, icon), ' ', judul), ...isi);
+  fill(
+    app,
+    h(
+      'main',
+      { class: 'layar' },
+      topbar({ back: () => go('/belajar/' + m.subject), title: `Petunjuk Kuis`, right: h('span', { class: 'chip chip-level' }, `Lv ${m.no}`) }),
+      mr.row,
+      h(
+        'div',
+        { class: 'kartu-form petunjuk-kuis' },
+        h('h2', {}, m.icon.length === 1 ? m.title : `${m.icon} ${m.title}`),
+        draft
+          ? h('p', { class: 'simpanan' }, `💾 Kuis ini belum selesai. Kamu sudah sampai bagian ${draft.ai + 1} dari ${m.activities.length}.`)
+          : null,
+        h('div', { class: 'petunjuk-angka' }, h('span', {}, h('b', {}, String(soal)), ' soal'), h('span', {}, h('b', {}, String(m.activities.length)), ' bagian'), h('span', {}, '⏳ Tanpa batas waktu')),
+        kotak(
+          '📝',
+          'Jenis soal dan cara menjawab',
+          h('ul', { class: 'petunjuk-jenis' }, jenis.map((j) => h('li', {}, h('span', { class: 'petunjuk-ikon', 'aria-hidden': 'true' }, j.icon), h('div', {}, h('b', {}, j.nama), j.n ? h('small', {}, ` · ${j.n} soal`) : null, h('div', {}, j.cara)))))
+        ),
+        kotak(
+          '⭐',
+          'Penilaian',
+          h('p', {}, h('span', { class: 'contoh-benar' }, '✓ Hijau'), ' = benar. ', h('span', { class: 'contoh-salah' }, '✗ Merah'), ' = salah, boleh coba lagi.'),
+          h('ul', { class: 'petunjuk-bintang' }, h('li', {}, '⭐⭐⭐ Hampir semua benar pada percobaan pertama (80% ke atas)'), h('li', {}, '⭐⭐ Separuh atau lebih benar pada percobaan pertama'), h('li', {}, '⭐ Kuis selesai dikerjakan'))
+        ),
+        kotak('💾', 'Tersimpan otomatis', h('p', {}, 'Boleh berhenti kapan saja. Nanti bisa dilanjutkan dari soal terakhir.')),
+        h(
+          'div',
+          { class: 'navigasi' },
+          draft ? h('button', { class: 'btn btn-biasa', onclick: () => confirmBox('Ulang dari awal? Jawaban yang tersimpan akan dihapus.', () => mulai(null), { yes: 'Ya, ulang', no: 'Tidak' }) }, '🔁 Ulang dari Awal') : null,
+          h('button', { class: 'btn btn-utama btn-besar', onclick: () => mulai(draft) }, draft ? '▶️ Lanjutkan Kuis' : '▶️ Mulai Kuis')
+        )
+      )
+    )
+  );
+  autoSay(ucap, 'ceria');
+}
+
 // ---------- Layar: bermain ----------
-function screenPlay(p, m) {
+function screenPlay(p, m, draft = null) {
+  stopSpeak();
+  resetDnd();
+  sedangMain = true;
   setTema(m.subject);
   const mode = p.mode;
-  const stats = { correct: 0, total: 0, wrong: 0, help: [], start: Date.now() };
-  let ai = 0;
+  // sesi = seluruh keadaan kuis yang disimpan otomatis: bagian ke-berapa, jawaban, dan nilai.
+  const sesi = draft
+    ? JSON.parse(JSON.stringify(draft))
+    : { v: sidikMateri(m), ai: 0, fase: 'main', st: {}, stats: { correct: 0, total: 0, wrong: 0, help: [], detik: 0 } };
+  const { stats } = sesi;
+  const mulaiAt = Date.now();
+  const detikAwal = stats.detik;
+  const lama = () => detikAwal + Math.round((Date.now() - mulaiAt) / 1000);
 
   const titleEl = h('h1', {});
   const bar = h('div', { class: 'progres', 'aria-hidden': 'true' }, m.activities.map(() => h('span')));
@@ -324,7 +390,7 @@ function screenPlay(p, m) {
     h(
       'header',
       { class: 'topbar' },
-      h('button', { class: 'btn-ikon', 'aria-label': 'Keluar', onclick: () => confirmBox('Mau berhenti belajar?', () => go('/belajar/' + m.subject), { yes: 'Ya, berhenti', no: 'Tidak, lanjut' }) }, '🏠'),
+      h('button', { class: 'btn-ikon', 'aria-label': 'Keluar', onclick: () => confirmBox('Mau berhenti belajar? Jawabanmu sudah disimpan.', () => go('/belajar/' + m.subject), { yes: 'Ya, berhenti', no: 'Tidak, lanjut' }) }, '🏠'),
       titleEl,
       h('span', { class: 'chip chip-level' }, `Lv ${m.no}`)
     ),
@@ -336,8 +402,18 @@ function screenPlay(p, m) {
   fill(app, root);
 
   const alive = () => root.isConnected;
+  const simpan = () => {
+    if (!alive()) return;
+    stats.detik = lama();
+    store.saveDraft(p.id, m.id, sesi);
+  };
   const ctx = {
     stage,
+    alive,
+    save: simpan,
+    get state() {
+      return sesi.st;
+    },
     instruct(text, sayText) {
       if (!alive()) return;
       mr.set(text, sayText);
@@ -360,6 +436,7 @@ function screenPlay(p, m) {
   };
 
   function startActivity() {
+    const { ai } = sesi;
     const act = m.activities[ai];
     titleEl.textContent = act.title;
     [...bar.children].forEach((s, k) => (s.className = k < ai ? 'selesai' : k === ai ? 'kini' : ''));
@@ -376,14 +453,20 @@ function screenPlay(p, m) {
   }
 
   function afterActivity() {
-    const act = m.activities[ai];
-    if (mode === 'pendamping' && !['kenal', 'flashcard'].includes(act.type)) return askHelp(act);
+    const act = m.activities[sesi.ai];
+    if (mode === 'pendamping' && !['kenal', 'flashcard'].includes(act.type)) {
+      sesi.fase = 'bantuan';
+      simpan();
+      return askHelp(act);
+    }
     nextActivity();
   }
 
   function askHelp(act) {
     stopSpeak();
+    titleEl.textContent = act.title;
     mr.set('Catatan untuk pendamping');
+    let sudah = false;
     fill(
       stage,
       h(
@@ -392,6 +475,8 @@ function screenPlay(p, m) {
         h('h2', {}, '📝 Catatan Pendamping'),
         h('p', {}, `Bagaimana siswa mengerjakan "${act.title}"?`),
         choiceGroup(HELP, null, (v) => {
+          if (sudah) return;
+          sudah = true;
           stats.help.push(v);
           setTimeout(nextActivity, 200);
         })
@@ -400,14 +485,21 @@ function screenPlay(p, m) {
   }
 
   function nextActivity() {
-    ai++;
-    if (ai < m.activities.length) startActivity();
-    else finish();
+    if (!alive()) return;
+    sesi.ai++;
+    sesi.fase = 'main';
+    sesi.st = {};
+    if (sesi.ai < m.activities.length) {
+      simpan();
+      startActivity();
+    } else finish();
   }
 
   function finish() {
     const ratio = stats.total ? stats.correct / stats.total : 1;
     const nStars = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
+    sedangMain = false;
+    store.saveDraft(p.id, m.id, null);
     store.recordSession(p.id, m.id, {
       level: p.level,
       mode,
@@ -416,7 +508,7 @@ function screenPlay(p, m) {
       total: stats.total,
       wrong: stats.wrong,
       help: stats.help.join(' | '),
-      seconds: Math.round((Date.now() - stats.start) / 1000),
+      seconds: lama(),
     });
     api.sync().catch(() => {});
     [...bar.children].forEach((s) => (s.className = 'selesai'));
@@ -451,7 +543,8 @@ function screenPlay(p, m) {
     speak(`${msg} Kamu mendapat ${['', 'satu', 'dua', 'tiga'][nStars]} bintang!`, { mood: 'ceria' });
   }
 
-  startActivity();
+  if (sesi.fase === 'bantuan') askHelp(m.activities[sesi.ai]);
+  else startActivity();
 }
 
 // ---------- Layar: sumber gambar ----------
@@ -492,8 +585,20 @@ async function screenCredits() {
 
 // ---------- Mulai ----------
 window.addEventListener('hashchange', route);
+pasangTombolSuara();
 route();
-if (store.teacher()) api.sync().catch(() => {});
+
+// Pulihkan data akun dari server. Layar digambar ulang hanya bila siswa tidak sedang mengerjakan kuis.
+if (store.teacher()) {
+  const sebelum = JSON.stringify(store.teacher());
+  const segarkan = () => {
+    if (!sedangMain && !/^#\/(guru|kredit|profil-baru)/.test(location.hash)) route();
+  };
+  api
+    .pull()
+    .then((berubah) => (berubah || sebelum !== JSON.stringify(store.teacher())) && segarkan())
+    .catch((e) => e.status === 401 && !sedangMain && route());
+}
 
 // PWA: simpan aplikasi agar bisa dibuka tanpa internet (tidak aktif saat pengembangan lokal).
 if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) {

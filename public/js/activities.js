@@ -5,11 +5,13 @@
 //   ctx.correct(first, el) jawaban benar (first = benar pada percobaan pertama), el = posisi efek
 //   ctx.wrong()          percobaan yang belum tepat
 //   ctx.done()           aktivitas selesai
+//   ctx.state            simpanan (autosave) aktivitas ini; ubah isinya lalu panggil ctx.save()
+//   ctx.alive()          false bila siswa sudah keluar dari layar kuis
 //
-// Prinsip "errorless learning": jawaban keliru tidak diberi tanda merah/silang;
-// setelah 2 kali mencoba, tempat/jawaban yang benar diberi sorotan.
+// Jawaban benar ditandai hijau, jawaban salah ditandai merah. Siswa selalu boleh mencoba lagi,
+// dan setelah 2 kali mencoba, tempat/jawaban yang benar diberi sorotan.
 
-import { h, fill, shuffle, rupiah, sebutRupiah } from './util.js';
+import { h, fill, shuffle, rupiah, sebutRupiah, namaHuruf } from './util.js';
 import { visual, uangEl, uangValue } from './visual.js';
 import { draggable, dropzone } from './dnd.js';
 
@@ -40,16 +42,167 @@ function pulse(el, cls = 'petunjuk') {
   el?.classList.add(cls);
 }
 
-/** Mengulang daftar soal/ronde; show(item, index, next). */
+/**
+ * Mengulang daftar soal/ronde; show(item, index, next, rs).
+ * rs = simpanan ronde yang sedang berjalan. rs.selesai = true berarti sudah dijawab benar.
+ */
 function rounds(list, show, ctx) {
-  let i = 0;
-  const next = () => (++i < list.length ? show(list[i], i, next) : ctx.done());
-  show(list[0], 0, next);
+  const st = ctx.state;
+  st.i ??= 0;
+  st.r ??= {};
+  if (st.r.selesai) {
+    // Ditutup tepat setelah menjawab benar: lanjut ke soal berikutnya.
+    st.i++;
+    st.r = {};
+  }
+  const buka = () => (st.i < list.length ? show(list[st.i], st.i, next, st.r) : ctx.done());
+  const next = () => {
+    if (!ctx.alive()) return;
+    st.i++;
+    st.r = {};
+    ctx.save();
+    buka();
+  };
+  buka();
 }
+
+/** Urutan acak yang ikut disimpan, supaya letaknya tidak berubah saat kuis dilanjutkan. */
+const urutanAcak = (n) => shuffle([...Array(n).keys()]);
+function soalAcak(act, ctx) {
+  if (!act.acak) return act.questions;
+  ctx.state.soal ??= urutanAcak(act.questions.length);
+  return ctx.state.soal.map((k) => act.questions[k]);
+}
+
+/**
+ * Papan seret bebas, dipakai oleh urut, puzzle, kelompok, cocok, dan lengkapi.
+ *  - Kepingan boleh ditaruh di kotak MANA SAJA, tidak harus berurutan, dan bisa dipindah kapan saja.
+ *  - Kepingan tetap di tempat ia ditaruh: hijau bila tepat, merah bila belum tepat.
+ *  - Kotak yang sudah terisi: isinya bertukar tempat dengan kepingan yang datang.
+ *  - Setiap kepingan punya "rumah" di wadah bawah, jadi kepingan lain tidak pernah bergeser sendiri.
+ *
+ * items: [{ el, bantu? }]            kepingan (bantu = true: pengecoh, tidak harus dipakai)
+ * zones: [{ el, isi, banyak? }]      kotak tujuan; isi = elemen penampung; banyak = boleh lebih dari satu
+ * cocok(i, z)                        true bila kepingan ke-i tepat di kotak ke-z
+ */
+function papanSeret(ctx, rs, { items, zones, pool, cocok, satuSoal = false, benar, salah, selesai }) {
+  rs.o ??= urutanAcak(items.length); // urutan kepingan di wadah
+  rs.p ??= {}; // posisi: kepingan -> kotak
+  rs.t ??= {}; // berapa kali keliru
+  rs.s ??= []; // kepingan yang sudah dinilai
+  const adaDi = (z) => items.findIndex((_, i) => rs.p[i] === z);
+  const tepat = (i) => rs.p[i] !== undefined && cocok(i, rs.p[i]);
+
+  pool.setAttribute('data-asal', '');
+  dropzone(pool);
+  zones.forEach((z) => dropzone(z.el));
+  rs.o.forEach((i, k) => {
+    const it = items[i];
+    it.el.classList.add(`w${(k % 5) + 1}`);
+    it.rumah = h('div', { class: 'rumah' }, it.el);
+    pool.append(it.rumah);
+    draggable(it.el, {
+      onDrop: (el) => {
+        if (rs.selesai) return false;
+        if (el === pool) return pindah(i, undefined);
+        const z = zones.findIndex((x) => x.el === el);
+        return z >= 0 && pindah(i, z);
+      },
+    });
+  });
+
+  function taruh(i) {
+    const { el, rumah } = items[i];
+    const z = rs.p[i];
+    if (z === undefined) {
+      rumah.append(el);
+      return;
+    }
+    if (el.parentNode === rumah) {
+      // Kunci ukuran rumah yang ditinggalkan supaya kepingan lain tidak bergeser.
+      rumah.style.minHeight = rumah.offsetHeight + 'px';
+      if (getComputedStyle(pool).display === 'flex') rumah.style.minWidth = rumah.offsetWidth + 'px';
+    }
+    zones[z].isi.append(el);
+  }
+
+  function warnai() {
+    items.forEach(({ el }, i) => {
+      el.classList.toggle('tepat', tepat(i));
+      el.classList.toggle('keliru', rs.p[i] !== undefined && !tepat(i));
+    });
+    zones.forEach((z, k) => {
+      if (z.banyak) return;
+      const i = adaDi(k);
+      z.el.classList.toggle('isi', i >= 0 && tepat(i));
+      z.el.classList.toggle('salah', i >= 0 && !tepat(i));
+    });
+  }
+
+  function nilai(i) {
+    if (!tepat(i) || rs.s.includes(i)) return;
+    rs.s.push(i);
+    const keliru = satuSoal ? Object.values(rs.t).reduce((a, b) => a + b, 0) : rs.t[i] || 0;
+    ctx.correct(!keliru, zones[rs.p[i]].el);
+  }
+
+  function pindah(i, z) {
+    const dari = rs.p[i];
+    if (dari === z) return true;
+    const tamu = z !== undefined && !zones[z].banyak ? adaDi(z) : -1;
+    if (z === undefined) delete rs.p[i];
+    else rs.p[i] = z;
+    if (tamu >= 0) {
+      if (dari === undefined) delete rs.p[tamu];
+      else rs.p[tamu] = dari;
+      taruh(tamu);
+    }
+    taruh(i);
+    warnai();
+    zones.forEach((x) => x.el.classList.remove('petunjuk'));
+    items.forEach((x) => x.el.classList.remove('petunjuk'));
+
+    if (z !== undefined) {
+      nilai(i);
+      if (tamu >= 0) nilai(tamu);
+      if (!tepat(i)) {
+        rs.t[i] = (rs.t[i] || 0) + 1;
+        ctx.wrong();
+        salah(i, z);
+        const total = satuSoal ? Object.values(rs.t).reduce((a, b) => a + b, 0) : rs.t[i];
+        if (total >= 2) {
+          if (satuSoal) items.forEach((x, k) => cocok(k, z) && pulse(x.el));
+          else zones.forEach((x, k) => cocok(i, k) && !x.el.classList.contains('isi') && pulse(x.el));
+        }
+      } else if (items.every((x, k) => x.bantu || tepat(k))) {
+        rs.selesai = true;
+        items.forEach((x) => x.el.classList.add('terkunci'));
+        selesai(i);
+      } else benar(i);
+    }
+    ctx.save();
+    return true;
+  }
+
+  // Pulihkan posisi dari simpanan. Dipanggil setelah papan tampil di layar.
+  return () => {
+    items.forEach((_, i) => rs.p[i] !== undefined && taruh(i));
+    warnai();
+  };
+}
+
+/** Kunci untuk membandingkan kepingan kembar (mis. "SU" dan "SU" pada kata SUSU). */
+const isiSama = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // ======================= 1. KENAL =======================
 function kenal(act, ctx) {
-  let i = 0;
+  const st = ctx.state;
+  let i = Math.min(st.i || 0, act.items.length - 1);
+  const ke = (n) => {
+    i = st.i = n;
+    ctx.save();
+    show();
+  };
   const show = () => {
     const it = act.items[i];
     const sayText = sayOf(it);
@@ -61,8 +214,8 @@ function kenal(act, ctx) {
       h(
         'div',
         { class: 'navigasi' },
-        h('button', { class: 'btn btn-biasa', disabled: i === 0, onclick: () => (i--, show()) }, '⬅️ Kembali'),
-        nextBtn(() => (last ? ctx.done() : (i++, show())), last ? 'Selesai ✅' : 'Lanjut ➡️')
+        h('button', { class: 'btn btn-biasa', disabled: i === 0, onclick: () => ke(i - 1) }, '⬅️ Kembali'),
+        nextBtn(() => (last ? ctx.done() : ke(i + 1)), last ? 'Selesai ✅' : 'Lanjut ➡️')
       )
     );
     ctx.instruct(act.prompt || 'Lihat dan dengarkan, ya!', sayText);
@@ -72,13 +225,19 @@ function kenal(act, ctx) {
 
 // ======================= 2. FLASHCARD (kartu bolak-balik) =======================
 function flashcard(act, ctx) {
-  let i = 0;
+  const st = ctx.state;
+  let i = Math.min(st.i || 0, act.cards.length - 1);
+  const ke = (n) => {
+    i = st.i = n;
+    ctx.save();
+    show();
+  };
   const show = () => {
     const c = act.cards[i];
     const last = i === act.cards.length - 1;
     const sayText = c.say || c.word;
     const pic = { photo: c.photo, emoji: c.emoji, svg: c.svg, uang: c.uang, count: c.count, blok: c.blok };
-    const nextB = nextBtn(() => (last ? ctx.done() : (i++, show())), last ? 'Selesai ✅' : 'Lanjut ➡️');
+    const nextB = nextBtn(() => (last ? ctx.done() : ke(i + 1)), last ? 'Selesai ✅' : 'Lanjut ➡️');
     nextB.disabled = true;
     const card = h(
       'button',
@@ -101,7 +260,7 @@ function flashcard(act, ctx) {
       ctx.stage,
       card,
       counter(i + 1, act.cards.length),
-      h('div', { class: 'navigasi' }, h('button', { class: 'btn btn-biasa', disabled: i === 0, onclick: () => (i--, show()) }, '⬅️ Kembali'), nextB)
+      h('div', { class: 'navigasi' }, h('button', { class: 'btn btn-biasa', disabled: i === 0, onclick: () => ke(i - 1) }, '⬅️ Kembali'), nextB)
     );
     ctx.instruct(act.prompt || 'Gambar apa ini? Ketuk kartunya untuk membalik!');
   };
@@ -111,13 +270,14 @@ function flashcard(act, ctx) {
 // ======================= 3. PILIH (pilihan ganda) =======================
 // Opsi PERTAMA = jawaban benar (urutan diacak saat tampil).
 function pilih(act, ctx) {
-  const qs = act.acak ? shuffle(act.questions) : act.questions;
+  const qs = soalAcak(act, ctx);
   rounds(
     qs,
-    (q, qi, next) => {
-      let tries = 0;
+    (q, qi, next, rs) => {
+      rs.o ??= urutanAcak(q.options.length); // urutan pilihan
+      rs.w ??= []; // pilihan salah yang sudah dicoba
       let locked = false;
-      const opts = shuffle(q.options.map((o, idx) => ({ ...o, ok: idx === 0 })));
+      const opts = rs.o.map((idx) => ({ ...q.options[idx], idx, ok: idx === 0 }));
       const readOpts = opts.every((o) => o.say);
       const sayText = (q.say || q.prompt) + (readOpts ? ' Pilih: ' + opts.map((o) => o.say).join('. Atau, ') + '.' : '');
       const after = h('div', { class: 'setelah' });
@@ -132,7 +292,9 @@ function pilih(act, ctx) {
           locked = true;
           b.classList.add('benar');
           buttons.forEach((x) => x !== b && (x.disabled = true));
-          ctx.correct(tries === 0, b);
+          rs.selesai = true;
+          ctx.correct(rs.w.length === 0, b);
+          ctx.save();
           if (q.explain) {
             ctx.say(`${pujian()} ${q.explain}`, 'ceria');
             fill(after, h('p', { class: 'penjelasan' }, '💡 ', q.explain), nextBtn(next));
@@ -141,14 +303,23 @@ function pilih(act, ctx) {
             setTimeout(next, 1700);
           }
         } else {
-          tries++;
+          rs.w.push(o.idx);
           ctx.wrong();
-          b.classList.add('redup');
-          b.disabled = true;
+          tandai();
           ctx.say(q.hint || ajakan(), 'lembut');
-          if (tries >= 2) pulse(buttons[opts.findIndex((x) => x.ok)]);
+          ctx.save();
         }
       }
+      /** Warna merah pada pilihan yang salah; sorot jawaban benar setelah 2 kali keliru. */
+      function tandai() {
+        opts.forEach((o, k) => {
+          if (!rs.w.includes(o.idx)) return;
+          buttons[k].classList.add('salah');
+          buttons[k].disabled = true;
+        });
+        if (rs.w.length >= 2) pulse(buttons[opts.findIndex((x) => x.ok)]);
+      }
+      tandai();
       fill(
         ctx.stage,
         q.visual ? h('div', { class: 'soal-visual muncul' }, visual(q.visual, 'lg')) : null,
@@ -167,58 +338,45 @@ function urut(act, ctx) {
   const list = act.rounds || [act];
   rounds(
     list,
-    (r, ri, next) => {
-      const steps = r.steps.map((s, i) => ({ ...s, i }));
+    (r, ri, next, rs) => {
+      const steps = r.steps;
       const kata = steps.every((s) => !s.emoji && !s.photo && !s.svg && !s.uang);
-      let pool = shuffle(steps);
-      while (steps.length > 1 && pool.every((s, k) => s.i === k)) pool = shuffle(steps);
-      const tries = steps.map(() => 0);
-      let filled = 0;
+      if (!rs.o) {
+        const kembar = steps.every((s) => isiSama(s, steps[0]));
+        do rs.o = urutanAcak(steps.length);
+        while (steps.length > 1 && !kembar && rs.o.every((x, k) => isiSama(steps[x], steps[k])));
+      }
       const after = h('div', { class: 'setelah' });
-
-      const slots = steps.map((_, k) => {
-        const z = h('div', { class: `slot ${kata ? 'slot-kata' : ''}` }, h('span', { class: 'slot-no' }, String(k + 1)));
-        z._idx = k;
-        dropzone(z);
-        return z;
+      const zones = steps.map((_, k) => {
+        const el = h('div', { class: `slot ${kata ? 'slot-kata' : ''}` }, h('span', { class: 'slot-no' }, String(k + 1)));
+        return { el, isi: el };
       });
-      const pieces = pool.map((s) => {
-        const el = h('div', { class: `keping ${kata ? 'keping-kata' : ''}`, role: 'button', tabindex: '0', 'aria-label': sayOf(s) }, visual(s, 'sm'));
-        draggable(el, {
-          onDrop: (z) => {
-            if (z._idx === undefined || z.classList.contains('isi')) return false;
-            if (z._idx !== s.i) {
-              tries[s.i]++;
-              ctx.wrong();
-              ctx.say(kata ? 'Hmm, bukan di situ. Coba tempat lain, ya.' : `Bukan langkah ke-${z._idx + 1}. Coba lagi, ya.`, 'lembut');
-              if (tries[s.i] >= 2) pulse(slots[s.i]);
-              return false;
-            }
-            fill(z, h('span', { class: 'slot-no' }, String(s.i + 1)), el);
-            el.classList.add('terkunci');
-            z.classList.add('isi');
-            z.classList.remove('petunjuk');
-            ctx.correct(tries[s.i] === 0, z);
-            filled++;
-            if (filled === steps.length) {
-              ctx.say(r.doneSay || `${pujian()} Urutannya sudah benar!`, 'ceria');
-              fill(after, nextBtn(next));
-            } else ctx.say(sayOf(s));
-            return true;
-          },
-        });
-        return el;
+      const items = steps.map((s) => ({
+        el: h('div', { class: `keping ${kata ? 'keping-kata' : ''}`, role: 'button', tabindex: '0', 'aria-label': sayOf(s) }, visual(s, 'sm')),
+      }));
+      const pool = h('div', { class: `pool ${kata ? 'pool-kata' : ''}` });
+      const pulihkan = papanSeret(ctx, rs, {
+        items,
+        zones,
+        pool,
+        cocok: (i, z) => isiSama(steps[i], steps[z]),
+        benar: (i) => ctx.say(sayOf(steps[i])),
+        salah: (i, z) => ctx.say(kata ? 'Hmm, bukan di situ. Coba tempat lain, ya.' : `Bukan langkah ke-${z + 1}. Coba tempat lain, ya.`, 'lembut'),
+        selesai: () => {
+          ctx.say(r.doneSay || `${pujian()} Urutannya sudah benar!`, 'ceria');
+          fill(after, nextBtn(next));
+        },
       });
-
       fill(
         ctx.stage,
         r.visual ? h('div', { class: 'soal-visual muncul' }, visual(r.visual, 'lg')) : null,
-        h('div', { class: `slots ${kata ? 'slots-kata' : ''}` }, slots),
-        h('div', { class: 'petunjuk-seret' }, '👆 Geser kepingan ke kotak bernomor'),
-        h('div', { class: `pool ${kata ? 'pool-kata' : ''}` }, pieces),
+        h('div', { class: `slots ${kata ? 'slots-kata' : ''}` }, zones.map((z) => z.el)),
+        h('div', { class: 'petunjuk-seret' }, '👆 Geser ke kotak mana saja, boleh mulai dari nomor berapa pun'),
+        pool,
         after,
         list.length > 1 ? counter(ri + 1, list.length) : null
       );
+      pulihkan();
       ctx.instruct(r.prompt, r.say || r.prompt);
     },
     ctx
@@ -229,67 +387,47 @@ function urut(act, ctx) {
 function puzzle(act, ctx) {
   rounds(
     act.rounds,
-    (r, ri, next) => {
+    (r, ri, next, rs) => {
       const cols = r.cols || 2;
       const rows = r.rows || 2;
       const n = cols * rows;
       const src = `/img/hewan/${r.photo}.webp`;
-      const tries = Array(n).fill(0);
-      let filled = 0;
+      if (!rs.o) do rs.o = urutanAcak(n); while (rs.o.every((k, i) => k === i));
       const after = h('div', { class: 'setelah' });
       const board = h('div', { class: 'papan-puzzle', style: `--cols:${cols};--bg:url('${src}')` });
       const tray = h('div', { class: 'baki-puzzle', style: `--cols:${cols}` });
-
       const bgPos = (k) => {
         const c = k % cols;
         const rr = Math.floor(k / cols);
         return `${cols > 1 ? (c / (cols - 1)) * 100 : 0}% ${rows > 1 ? (rr / (rows - 1)) * 100 : 0}%`;
       };
-      const cells = Array.from({ length: n }, (_, k) => {
-        const z = h('div', { class: 'sel-puzzle' });
-        z._idx = k;
-        dropzone(z);
-        return z;
+      const zones = Array.from({ length: n }, () => {
+        const el = h('div', { class: 'sel-puzzle' });
+        return { el, isi: el };
       });
-      board.append(...cells);
-
-      let order = shuffle([...Array(n).keys()]);
-      while (order.every((k, i) => k === i)) order = shuffle(order);
-      const pieces = order.map((k) => {
-        const el = h('div', {
+      board.append(...zones.map((z) => z.el));
+      const items = Array.from({ length: n }, (_, k) => ({
+        el: h('div', {
           class: 'keping-foto',
           role: 'button',
           tabindex: '0',
           'aria-label': `Kepingan ${k + 1}`,
           style: `background-image:url('${src}');background-size:${cols * 100}% ${rows * 100}%;background-position:${bgPos(k)}`,
-        });
-        draggable(el, {
-          onDrop: (z) => {
-            if (z._idx === undefined || z.classList.contains('isi') || !z.classList.contains('sel-puzzle')) return false;
-            if (z._idx !== k) {
-              tries[k]++;
-              ctx.wrong();
-              ctx.say('Hmm, kepingannya tidak cocok di situ. Coba lagi, ya.', 'lembut');
-              if (tries[k] >= 2) pulse(cells[k]);
-              return false;
-            }
-            z.append(el);
-            el.classList.add('terkunci');
-            z.classList.add('isi');
-            z.classList.remove('petunjuk');
-            ctx.correct(tries[k] === 0, z);
-            filled++;
-            if (filled === n) {
-              board.classList.add('utuh');
-              ctx.say(`Hore! Gambarnya utuh! Ini ${r.label.toLowerCase()}. ${r.say || ''}`, 'ceria');
-              fill(after, h('div', { class: 'nama-puzzle' }, r.label), nextBtn(next));
-            }
-            return true;
-          },
-        });
-        return el;
+        }),
+      }));
+      const pulihkan = papanSeret(ctx, rs, {
+        items,
+        zones,
+        pool: tray,
+        cocok: (i, z) => i === z,
+        benar: () => {},
+        salah: () => ctx.say('Hmm, kepingannya belum cocok di situ. Coba tempat lain, ya.', 'lembut'),
+        selesai: () => {
+          board.classList.add('utuh');
+          ctx.say(`Hore! Gambarnya utuh! Ini ${r.label.toLowerCase()}. ${r.say || ''}`, 'ceria');
+          fill(after, h('div', { class: 'nama-puzzle' }, r.label), nextBtn(next));
+        },
       });
-      tray.append(...pieces);
 
       // Samakan perbandingan sisi papan dengan foto agar tidak gepeng.
       const img = new Image();
@@ -303,11 +441,12 @@ function puzzle(act, ctx) {
       fill(
         ctx.stage,
         board,
-        h('div', { class: 'petunjuk-seret' }, '👆 Geser kepingan ke papan'),
+        h('div', { class: 'petunjuk-seret' }, '👆 Geser kepingan ke kotak mana saja di papan'),
         tray,
         after,
         act.rounds.length > 1 ? counter(ri + 1, act.rounds.length) : null
       );
+      pulihkan();
       ctx.instruct(r.prompt || 'Ayo susun puzzle gambarnya!');
     },
     ctx
@@ -319,55 +458,35 @@ function kelompok(act, ctx) {
   const list = act.rounds || [act];
   rounds(
     list,
-    (r, ri, next) => {
-      const items = shuffle(r.items);
-      let placed = 0;
-      const tries = new Map();
+    (r, ri, next, rs) => {
       const after = h('div', { class: 'setelah' });
-      const bins = r.groups.map((g) => {
-        const content = h('div', { class: 'wadah-isi' });
-        const z = h('div', { class: 'wadah' }, h('div', { class: 'wadah-kepala' }, visual({ ...g, label: undefined }, 'sm'), h('b', {}, g.label)), content);
-        z._group = g.id;
-        z._content = content;
-        dropzone(z);
-        return z;
+      const zones = r.groups.map((g) => {
+        const isi = h('div', { class: 'wadah-isi' });
+        return { isi, banyak: true, el: h('div', { class: 'wadah' }, h('div', { class: 'wadah-kepala' }, visual({ ...g, label: undefined }, 'sm'), h('b', {}, g.label)), isi) };
       });
-      const pieces = items.map((it) => {
-        const el = h('div', { class: 'keping', role: 'button', tabindex: '0', 'aria-label': sayOf(it) }, visual(it, 'sm'));
-        draggable(el, {
-          onDrop: (z) => {
-            if (!z._group) return false;
-            if (z._group !== it.group) {
-              const t = (tries.get(it) || 0) + 1;
-              tries.set(it, t);
-              ctx.wrong();
-              ctx.say(it.hint || ajakan(), 'lembut');
-              if (t >= 2) pulse(bins.find((b) => b._group === it.group));
-              return false;
-            }
-            z._content.append(el);
-            el.classList.add('terkunci', 'kecil');
-            bins.forEach((b) => b.classList.remove('petunjuk'));
-            ctx.correct(!tries.get(it), z);
-            ctx.say(it.sayOk || `${pujian()} ${sayOf(it)}.`, 'ceria');
-            placed++;
-            if (placed === items.length) {
-              setTimeout(() => ctx.say(r.doneSay || 'Hebat! Semuanya sudah di tempat yang benar!', 'ceria'), 900);
-              fill(after, nextBtn(next));
-            }
-            return true;
-          },
-        });
-        return el;
+      const items = r.items.map((it) => ({ el: h('div', { class: 'keping', role: 'button', tabindex: '0', 'aria-label': sayOf(it) }, visual(it, 'sm')) }));
+      const pool = h('div', { class: 'pool' });
+      const pulihkan = papanSeret(ctx, rs, {
+        items,
+        zones,
+        pool,
+        cocok: (i, z) => r.items[i].group === r.groups[z].id,
+        benar: (i) => ctx.say(r.items[i].sayOk || `${pujian()} ${sayOf(r.items[i])}.`, 'ceria'),
+        salah: (i) => ctx.say(r.items[i].hint || ajakan(), 'lembut'),
+        selesai: () => {
+          ctx.say(r.doneSay || 'Hebat! Semuanya sudah di tempat yang benar!', 'ceria');
+          fill(after, nextBtn(next));
+        },
       });
       fill(
         ctx.stage,
-        h('div', { class: `wadah-grid n${bins.length}` }, bins),
+        h('div', { class: `wadah-grid n${zones.length}` }, zones.map((z) => z.el)),
         h('div', { class: 'petunjuk-seret' }, '👆 Geser gambar ke tempat yang benar'),
-        h('div', { class: 'pool' }, pieces),
+        pool,
         after,
         list.length > 1 ? counter(ri + 1, list.length) : null
       );
+      pulihkan();
       ctx.instruct(r.prompt, r.say || r.prompt);
     },
     ctx
@@ -379,52 +498,36 @@ function cocok(act, ctx) {
   const list = act.rounds || [act];
   rounds(
     list,
-    (r, ri, next) => {
-      const pairs = r.pairs.map((p, i) => ({ ...p, i }));
-      const tries = pairs.map(() => 0);
-      let done = 0;
+    (r, ri, next, rs) => {
+      const { pairs } = r;
       const after = h('div', { class: 'setelah' });
-      const targets = pairs.map((p) => {
-        const slot = h('div', { class: 'slot-kata-kecil' }, '?');
-        const card = h('div', { class: 'target-cocok' }, visual({ ...p, word: undefined, label: undefined }, 'md'), slot);
-        card._idx = p.i;
-        card._slot = slot;
-        dropzone(card);
-        return card;
+      const zones = pairs.map((p) => {
+        const isi = h('div', { class: 'slot-kata-kecil' });
+        return { isi, el: h('div', { class: 'target-cocok' }, visual({ ...p, word: undefined, label: undefined }, 'md'), isi) };
       });
-      const chips = shuffle(pairs).map((p) => {
-        const el = h('div', { class: 'chip-kata', role: 'button', tabindex: '0' }, p.word);
-        draggable(el, {
-          onDrop: (z) => {
-            if (z._idx === undefined || z.classList.contains('isi')) return false;
-            if (z._idx !== p.i) {
-              tries[p.i]++;
-              ctx.wrong();
-              ctx.say('Hmm, tulisannya belum cocok dengan gambar itu. Baca lagi pelan-pelan, ya.', 'lembut');
-              if (tries[p.i] >= 2) pulse(targets[p.i]);
-              return false;
-            }
-            fill(z._slot, el);
-            el.classList.add('terkunci');
-            z.classList.add('isi');
-            z.classList.remove('petunjuk');
-            ctx.correct(tries[p.i] === 0, z);
-            ctx.say(`${pujian()} ${p.say || p.word.toLowerCase()}.`, 'ceria');
-            done++;
-            if (done === pairs.length) fill(after, nextBtn(next));
-            return true;
-          },
-        });
-        return el;
+      const items = pairs.map((p) => ({ el: h('div', { class: 'chip-kata', role: 'button', tabindex: '0' }, p.word) }));
+      const pool = h('div', { class: 'pool pool-kata' });
+      const pulihkan = papanSeret(ctx, rs, {
+        items,
+        zones,
+        pool,
+        cocok: (i, z) => pairs[i].word === pairs[z].word,
+        benar: (i) => ctx.say(`${pujian()} ${pairs[i].say || pairs[i].word.toLowerCase()}.`, 'ceria'),
+        salah: () => ctx.say('Hmm, tulisannya belum cocok dengan gambar itu. Lihat lagi pelan-pelan, ya.', 'lembut'),
+        selesai: (i) => {
+          ctx.say(`${pujian()} ${pairs[i].say || pairs[i].word.toLowerCase()}. Semuanya cocok!`, 'ceria');
+          fill(after, nextBtn(next));
+        },
       });
       fill(
         ctx.stage,
-        h('div', { class: 'cocok-grid' }, targets),
+        h('div', { class: 'cocok-grid' }, zones.map((z) => z.el)),
         h('div', { class: 'petunjuk-seret' }, '👆 Geser tulisan ke gambar yang cocok'),
-        h('div', { class: 'pool pool-kata' }, chips),
+        pool,
         after,
         list.length > 1 ? counter(ri + 1, list.length) : null
       );
+      pulihkan();
       ctx.instruct(r.prompt || 'Baca tulisannya, lalu geser ke gambar yang cocok!');
     },
     ctx
@@ -433,53 +536,42 @@ function cocok(act, ctx) {
 
 // ======================= 8. LENGKAPI (seret huruf ke kata) =======================
 function lengkapi(act, ctx) {
-  const qs = act.acak ? shuffle(act.questions) : act.questions;
+  const qs = soalAcak(act, ctx);
   rounds(
     qs,
-    (q, qi, next) => {
+    (q, qi, next, rs) => {
       const word = q.word.toUpperCase();
       const blank = q.blank ?? word.indexOf(q.letter);
       const answer = word[blank];
-      let tries = 0;
-      const boxes = [...word].map((ch, k) => {
-        if (k !== blank) return h('span', { class: 'huruf' }, ch);
-        const z = h('span', { class: 'huruf kosong' }, '?');
-        z._blank = true;
-        dropzone(z);
-        return z;
+      const kotak = h('span', { class: 'huruf kosong' });
+      const boxes = [...word].map((ch, k) => (k === blank ? kotak : h('span', { class: 'huruf' }, ch)));
+      const items = q.choices.map((ch) => ({
+        bantu: ch !== answer,
+        el: h('div', { class: 'chip-huruf', role: 'button', tabindex: '0', 'aria-label': `Huruf ${ch}` }, ch),
+      }));
+      const pool = h('div', { class: 'pool pool-huruf' });
+      const pulihkan = papanSeret(ctx, rs, {
+        items,
+        zones: [{ el: kotak, isi: kotak }],
+        pool,
+        satuSoal: true,
+        cocok: (i) => q.choices[i] === answer,
+        benar: () => {},
+        salah: (i) => ctx.say(`Hmm, bukan huruf ${namaHuruf(q.choices[i])}. Coba huruf yang lain, ya.`, 'lembut'),
+        selesai: () => {
+          ctx.say(`${pujian()} ${q.say || q.word.toLowerCase()}!`, 'ceria');
+          setTimeout(next, 2000);
+        },
       });
-      const chips = shuffle(q.choices).map((ch) => {
-        const el = h('div', { class: 'chip-huruf', role: 'button', tabindex: '0', 'aria-label': `Huruf ${ch}` }, ch);
-        draggable(el, {
-          onDrop: (z) => {
-            if (!z._blank || z.classList.contains('isi')) return false;
-            if (ch !== answer) {
-              tries++;
-              ctx.wrong();
-              ctx.say(`Hmm, bukan huruf ${ch.toLowerCase()}. Coba huruf yang lain, ya.`, 'lembut');
-              if (tries >= 2) chipsEls.forEach((c) => c.textContent === answer && pulse(c));
-              return false;
-            }
-            fill(z, ch);
-            z.classList.add('isi');
-            el.remove();
-            ctx.correct(tries === 0, z);
-            ctx.say(`${pujian()} ${q.say || q.word.toLowerCase()}!`, 'ceria');
-            setTimeout(next, 2000);
-            return true;
-          },
-        });
-        return el;
-      });
-      const chipsEls = chips;
       fill(
         ctx.stage,
         h('div', { class: 'soal-visual muncul' }, visual({ photo: q.photo, emoji: q.emoji, svg: q.svg, uang: q.uang }, 'lg')),
         h('div', { class: 'kata-lengkapi' }, boxes),
         h('div', { class: 'petunjuk-seret' }, '👆 Geser huruf ke kotak tanda tanya'),
-        h('div', { class: 'pool pool-huruf' }, chips),
+        pool,
         qs.length > 1 ? counter(qi + 1, qs.length) : null
       );
+      pulihkan();
       ctx.instruct(q.prompt || 'Huruf apa yang hilang?', q.promptSay || `Ini ${q.say || q.word.toLowerCase()}. Huruf apa yang hilang?`);
     },
     ctx
@@ -496,10 +588,10 @@ function pecahUang(n, tokens) {
 function bayar(act, ctx) {
   rounds(
     act.questions,
-    (q, qi, next) => {
+    (q, qi, next, rs) => {
       const money = q.money || act.money;
-      let tray = [];
-      let tries = 0;
+      let tray = (rs.uang ??= []);
+      rs.t ??= 0;
       let locked = false;
       const sum = () => tray.reduce((a, t) => a + uangValue(t), 0);
       const trayEl = h('div', { class: 'baki' });
@@ -525,6 +617,7 @@ function bayar(act, ctx) {
                       if (locked) return;
                       tray.splice(k, 1);
                       draw();
+                      ctx.save();
                       ctx.say('Jumlahnya ' + sebutRupiah(sum()));
                     },
                   },
@@ -534,12 +627,14 @@ function bayar(act, ctx) {
             : h('span', { class: 'baki-kosong' }, 'Geser atau ketuk uang di bawah')
         );
         totalEl.textContent = 'Jumlah uangmu: ' + rupiah(sum());
+        area.classList.remove('salah');
+        infoEl.classList.remove('salah');
       }
       function add(t) {
         if (locked || tray.length >= 15) return false;
         tray.push(t);
-        tray.sort((a, b) => uangValue(b) - uangValue(a));
         draw();
+        ctx.save();
         ctx.say('Jumlahnya ' + sebutRupiah(sum()));
         return true;
       }
@@ -548,14 +643,20 @@ function bayar(act, ctx) {
         const s = sum();
         if (s === q.price) {
           locked = true;
-          ctx.correct(tries === 0, area);
+          rs.selesai = true;
+          area.classList.add('isi');
+          ctx.correct(rs.t === 0, area);
+          ctx.save();
           infoEl.textContent = '✔️ Uangnya pas!';
           ctx.say(`${pujian()} Uangnya pas!`, 'ceria');
           fill(after, nextBtn(next));
           return;
         }
-        tries++;
+        rs.t++;
         ctx.wrong();
+        ctx.save();
+        area.classList.add('salah');
+        infoEl.classList.add('salah');
         if (s < q.price) {
           infoEl.textContent = `Uangnya kurang ${rupiah(q.price - s)}`;
           ctx.say('Uangnya masih kurang. Tambah lagi, ya.', 'lembut');
@@ -563,7 +664,7 @@ function bayar(act, ctx) {
           infoEl.textContent = `Uangnya lebih ${rupiah(s - q.price)}`;
           ctx.say('Uangnya terlalu banyak. Ketuk uang di baki untuk mengambilnya kembali.', 'lembut');
         }
-        if (tries >= 2) infoEl.append(h('div', { class: 'petunjuk-uang' }, h('span', {}, 'Petunjuk: '), pecahUang(q.price, money).map(uangEl)));
+        if (rs.t >= 2) infoEl.append(h('div', { class: 'petunjuk-uang' }, h('span', {}, 'Petunjuk: '), pecahUang(q.price, money).map(uangEl)));
       }
 
       const wallet = money.map((t) => {
@@ -583,7 +684,7 @@ function bayar(act, ctx) {
         h(
           'div',
           { class: 'navigasi' },
-          h('button', { class: 'btn btn-biasa', onclick: () => !locked && ((tray = []), draw(), (infoEl.textContent = '')) }, '↩️ Ulangi'),
+          h('button', { class: 'btn btn-biasa', onclick: () => !locked && ((tray = rs.uang = []), draw(), (infoEl.textContent = ''), ctx.save()) }, '↩️ Ulangi'),
           h('button', { class: 'btn btn-utama', onclick: pay }, '💵 Bayar')
         ),
         after,
@@ -609,3 +710,19 @@ export const ACTIVITY_NAMES = {
   lengkapi: 'Melengkapi huruf (seret)',
   bayar: 'Simulasi membayar (seret uang)',
 };
+
+/** Penjelasan untuk halaman petunjuk sebelum kuis. */
+export const ACTIVITY_HELP = {
+  kenal: { icon: '👀', nama: 'Kartu belajar', cara: 'Lihat dan dengarkan, lalu tekan Lanjut.' },
+  flashcard: { icon: '🔄', nama: 'Kartu bolak-balik', cara: 'Ketuk kartu untuk membaliknya.' },
+  pilih: { icon: '👆', nama: 'Pilih jawaban', cara: 'Ketuk satu jawaban yang benar.' },
+  urut: { icon: '🧩', nama: 'Susun urutan', cara: 'Geser kepingan ke kotak bernomor. Boleh mulai dari mana saja.' },
+  puzzle: { icon: '🖼️', nama: 'Puzzle gambar', cara: 'Geser kepingan gambar ke papan.' },
+  kelompok: { icon: '🗂️', nama: 'Kelompokkan', cara: 'Geser gambar ke tempat yang benar.' },
+  cocok: { icon: '🔗', nama: 'Cocokkan', cara: 'Geser tulisan ke gambar yang cocok.' },
+  lengkapi: { icon: '🔤', nama: 'Lengkapi huruf', cara: 'Geser huruf ke kotak tanda tanya.' },
+  bayar: { icon: '💵', nama: 'Belanja', cara: 'Geser uang ke baki, lalu tekan Bayar.' },
+};
+
+/** Banyak soal dalam satu aktivitas (kartu belajar bukan soal). */
+export const jumlahSoal = (a) => (['kenal', 'flashcard'].includes(a.type) ? 0 : (a.questions || a.rounds || [a]).length);

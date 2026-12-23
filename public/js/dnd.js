@@ -29,6 +29,7 @@ export function draggable(el, opts) {
   });
   // Keyboard (Enter/Spasi) => mode pilih
   el.addEventListener('click', (e) => {
+    e.stopPropagation(); // jangan dianggap mengetuk kotak tempat kepingan ini berada
     if (e.detail === 0) tap(el);
   });
 }
@@ -55,6 +56,9 @@ function tap(el) {
   const opts = el._dnd;
   if (opts.onTap) return opts.onTap();
   if (selected?.el === el) return clearSelection();
+  // Ada kepingan terpilih lalu mengetuk kepingan yang sudah di kotak: taruh di kotak itu (bertukar tempat).
+  const zone = el.closest('[data-drop]');
+  if (selected && zone && !zone.hasAttribute('data-asal')) return zone.click();
   clearSelection();
   selected = { el, opts };
   el.classList.add('terpilih');
@@ -68,8 +72,29 @@ function startDrag(e, el) {
   let ghost = null;
   let hover = null;
   let moved = false;
+  let px = sx;
+  let py = sy;
+  let raf = 0;
+
+  // Layar ikut bergulir saat kepingan dibawa ke tepi atas/bawah.
+  const gulir = () => {
+    const tepi = 80;
+    if (py < tepi) window.scrollBy(0, -9);
+    else if (py > window.innerHeight - tepi) window.scrollBy(0, 9);
+    sorot();
+    raf = requestAnimationFrame(gulir);
+  };
+  const sorot = () => {
+    const z = zoneAt(px, py);
+    if (z === hover) return;
+    hover?.classList.remove('disorot');
+    z?.classList.add('disorot');
+    hover = z;
+  };
 
   const move = (ev) => {
+    px = ev.clientX;
+    py = ev.clientY;
     const dx = ev.clientX - sx;
     const dy = ev.clientY - sy;
     if (!moved && Math.hypot(dx, dy) < 8) return;
@@ -81,17 +106,14 @@ function startDrag(e, el) {
       Object.assign(ghost.style, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' });
       document.body.append(ghost);
       el.classList.add('diangkat');
+      raf = requestAnimationFrame(gulir);
     }
     ghost.style.transform = `translate(${dx}px, ${dy}px) scale(1.06) rotate(-2deg)`;
-    const z = zoneAt(ev.clientX, ev.clientY);
-    if (z !== hover) {
-      hover?.classList.remove('disorot');
-      z?.classList.add('disorot');
-      hover = z;
-    }
+    sorot();
   };
 
   const end = (ev) => {
+    cancelAnimationFrame(raf);
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', end);
     window.removeEventListener('pointercancel', end);

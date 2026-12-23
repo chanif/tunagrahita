@@ -7,14 +7,19 @@ ditemani maskot **Ciko si Beo** (beo Indonesia, *Gracula religiosa*).
 
 🌐 https://tuna.grahita.workers.dev
 
-- **90 level** (10 level × 3 mapel × 3 jenjang) + **8 modul bonus Mengenal Hewan** (52 hewan, foto asli)
+- **114 level**: 90 level literasi, numerasi, kemandirian (10 × 3 mapel × 3 jenjang) + 24 level **Mengenal Huruf** (8 × 3 jenjang) + **8 modul bonus Mengenal Hewan** (52 hewan, foto asli)
 - Aktivitas: kartu kenal, **flashcard** berbalik, pilihan bergambar, **puzzle gambar**, **puzzle kata/urutan (digeser)**,
   **seret & kelompokkan**, cocokkan kata–gambar, lengkapi huruf, dan **simulasi belanja dengan uang Rupiah asli**
 - Semua aktivitas seret bisa juga dengan cara **ketuk–ketuk** (ketuk kepingan, lalu ketuk tujuannya)
+- **Seret bebas**: kepingan boleh ditaruh di kotak mana saja dan dipindah lagi; kepingan lain tidak bergeser sendiri
+- **Akun wajib, satu akun satu jenjang** (SD/SMP/SMA): dipilih saat mendaftar, tidak bisa diganti, dan dijaga juga di server
+- **Halaman petunjuk** sebelum kuis: jumlah & jenis soal, cara menjawab, penilaian
+- **Autosave**: jawaban dan posisi kuis tersimpan di perangkat setiap kali menjawab, lalu dikirim ke akun; bisa dilanjutkan setelah keluar, ditutup, atau dari perangkat lain
+- **Tombol suara ON/OFF** di pojok kiri bawah semua halaman
 - Responsif (HP, tablet, laptop), bisa dipasang sebagai aplikasi (PWA) dan dibuka tanpa internet
 - Suara bahasa Indonesia yang ceria: tempo pelan, nada bervariasi per kalimat (bisa diatur di Panel Guru)
 - Dua cara belajar: **Belajar Sendiri** dan **Dengan Pendamping** (ada panduan & catatan tingkat bantuan)
-- **Akun guru** (daftar bebas): kemajuan siswa dari semua perangkat tersimpan di Cloudflare D1
+- **Panel guru**: kemajuan siswa dari semua perangkat tersimpan di Cloudflare D1
 
 ## Isi materi
 
@@ -23,6 +28,7 @@ ditemani maskot **Ciko si Beo** (beo Indonesia, *Gracula religiosa*).
 | SD | Huruf vokal A, I, U, E, O (10 kata per huruf), suku kata, puzzle kata, nama hewan | Angka 1–100, puluhan, urutan, membandingkan, tambah & kurang ≤10 | Cuci tangan, gosok gigi, mandi, berpakaian, makan, potong kuku, batuk/bersin, buang sampah, membereskan kamar, anggota tubuh |
 | SMP | Tanda di sekolah & umum, benda di rumah, kata kerja, kalimat, puzzle kalimat, hari, daftar belanja, pesan singkat, jadwal | Koin & uang kertas, membandingkan & menghitung uang, bayar uang pas, jam tepat & setengah, tambah/kurang ≤20 | Kegiatan pagi & malam, merapikan kasur, menyapu, menyiapkan tas, potong kuku sendiri, batuk/bersin & masker, memilah sampah, melipat baju, aman di rumah |
 | SMA | Label kedaluwarsa, aturan obat, petunjuk, rambu, formulir, pesan, struk, jadwal, pengumuman, lowongan kerja | Uang Rupiah lengkap, jumlah uang, bayar pas ≤100 ribu, cukup/tidak, kembalian, total belanja, jam & menit, lama waktu, menabung, anggaran | Masak mi, menanak nasi, mencuci baju & piring, membersihkan rumah, mengelola sampah, kebersihan diri remaja, aman di jalan & internet, naik kendaraan umum |
+| Semua | **Mengenal Huruf**: vokal, konsonan, huruf besar–kecil, vokal/konsonan, urutan A–Z (contoh kata berbeda per jenjang) | | |
 | Semua | **Mengenal Hewan**: peliharaan, ternak, hutan, laut, reptil & amfibi, serangga; rumah hewan; suara hewan | | |
 
 Level terbuka berurutan (bisa dimatikan guru di Pengaturan). Modul hewan selalu terbuka.
@@ -33,7 +39,7 @@ Level terbuka berurutan (bisa dimatikan guru di Pengaturan). Modul hewan selalu 
 |---|---|
 | Konkret → gambar → simbol | Foto hewan asli, gambar uang Rupiah asli, papan tanda yang mirip aslinya |
 | Satu instruksi per layar | Ciko menyampaikan instruksi lewat gelembung + suara; ketuk Ciko untuk mengulang |
-| *Errorless learning* | Jawaban keliru hanya diredupkan / kepingan kembali ke tempatnya; setelah 2 kali mencoba, jawaban benar disorot |
+| Umpan balik jelas | Benar = hijau, salah = merah; siswa selalu boleh mencoba lagi, dan setelah 2 kali mencoba jawaban benar disorot |
 | Penguatan positif | Pujian bervariasi, Ciko melompat & mengepak, konfeti, bintang (minimal 1) |
 | *Task analysis* | Keterampilan hidup dipecah menjadi langkah berurutan (puzzle langkah) |
 | Hierarki bantuan | Mode pendamping mencatat: Mandiri / Lisan / Contoh / Fisik |
@@ -57,7 +63,7 @@ public/                  ← tampilan (tanpa build step)
     mascot.js            ← maskot Ciko (SVG beranimasi)
     dnd.js, effects.js   ← seret-lepas, konfeti
     visual.js            ← gambar kartu (foto, uang, jam, blok, papan, struk, chat…)
-    content/             ← ISI MATERI: sd.js, smp.js, sma.js, hewan.js, lib.js, index.js
+    content/             ← ISI MATERI: sd.js, smp.js, sma.js, huruf.js, hewan.js, lib.js, index.js
     store.js, speech.js, sfx.js, ui.js, util.js
 wrangler.jsonc
 ```
@@ -82,11 +88,12 @@ Atau dari komputer: `npx wrangler login` lalu `npm run deploy`.
 
 Setiap memperbarui aplikasi, naikkan `VERSION` di `public/sw.js` agar perangkat siswa mendapat versi baru.
 
-## Akun guru & data
+## Akun & data
 
-- Guru **daftar** dengan nama, email, dan kata sandi (≥ 8 karakter). Kata sandi disimpan sebagai hash PBKDF2.
-- Siswa tetap bisa belajar tanpa akun; data disimpan di perangkat. Saat guru masuk di perangkat itu,
-  profil siswa dan hasil belajarnya dikirim ke akun guru (otomatis setiap level selesai, dan saat online kembali).
+- Guru/pendamping **daftar** dengan nama, email, dan kata sandi (≥ 8 karakter). Kata sandi disimpan sebagai hash PBKDF2.
+- Mendaftar wajib memilih jenjang. Akun lama yang belum punya jenjang diminta memilih satu kali saat dibuka.
+- Aplikasi harus dibuka dengan akun. Setelah masuk, belajar tetap bisa tanpa internet; data dikirim saat online kembali.
+- Autosave tersimpan di perangkat setiap menjawab, dan dikirim ke tabel `drafts` di D1 sekitar 3 detik kemudian.
 - Panel Guru: dasbor kemajuan per mapel & level, pengaturan suara, peta materi, unduh CSV, cadangan JSON.
 
 ## Menambah materi

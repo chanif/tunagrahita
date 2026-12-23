@@ -58,3 +58,7 @@ export function download(filename, text, type = 'text/plain') {
 
 /** Seperti el.replaceChildren(), tetapi mengabaikan null/false (replaceChildren menulisnya sebagai teks "null"). */
 export const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+
+const NAMA_HURUF = { B: 'be', C: 'ce', D: 'de', F: 'ef', G: 'ge', H: 'ha', J: 'je', K: 'ka', L: 'el', M: 'em', N: 'en', P: 'pe', Q: 'ki', R: 'er', S: 'es', T: 'te', V: 'fe', W: 'we', X: 'eks', Y: 'ye', Z: 'zet' };
+/** Nama huruf dalam bahasa Indonesia agar suara tidak mengejanya secara asing: B -> "be". */
+export const namaHuruf = (c) => NAMA_HURUF[c.toUpperCase()] || c.toLowerCase();
