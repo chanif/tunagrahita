@@ -41,7 +41,7 @@ export function renderGuru(app) {
     { class: 'tab', role: 'tablist' },
     TABS.map(([key, label]) => h('button', { role: 'tab', 'aria-selected': String(tab === key), onclick: () => ((tab = key), renderGuru(app)) }, label))
   );
-  fill(app, h('main', { class: 'layar guru' }, topbar({ back: () => go('/'), title: 'Panel Guru' }), h('p', { class: 'sapa-guru' }, `Halo, ${t.name}${t.school ? ' · ' + t.school : ''}`), pilihJenjang(() => renderGuru(app)), tabsEl, body));
+  fill(app, h('main', { class: 'layar guru' }, topbar({ back: () => go('/'), title: 'Panel Guru', right: h('button', { class: 'btn-ikon', 'aria-label': 'Panduan penggunaan', title: 'Panduan penggunaan', onclick: () => go('/panduan/pendamping') }, '📘') }), h('p', { class: 'sapa-guru' }, `Halo, ${t.name}${t.school ? ' · ' + t.school : ''}`), pilihJenjang(() => renderGuru(app)), tabsEl, body));
   ({ siswa: tabSiswa, kelas: tabKelas, pengaturan: tabPengaturan, materi: tabMateri, data: tabData, akun: tabAkun })[tab](body, () => renderGuru(app));
 }
 
@@ -165,7 +165,8 @@ export function renderAuth(app, selesai, mode = store.form('daftar').buka ? 'daf
       undangan
         ? h('p', { class: 'peringatan kotak-masuk' }, 'Anda diundang menjadi pendamping kelas. Masuk atau daftar dulu, lalu undangannya terbuka otomatis.')
         : h('button', { class: 'btn btn-biasa kotak-masuk tombol-siswa', onclick: () => go('/gabung') }, '🎒 Aku Siswa: Masuk dengan Kode'),
-      form
+      form,
+      h('div', { class: 'kaki' }, h('button', { class: 'tautan', onclick: () => go('/panduan') }, '📘 Panduan penggunaan'))
     )
   );
   if (!daftar) email.focus();

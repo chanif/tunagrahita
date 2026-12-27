@@ -155,5 +155,6 @@ export function renderAkunSiswa(app) {
     msg,
     h('button', { class: 'btn btn-utama btn-lebar', onclick: () => go('/belajar') }, 'Ayo Belajar! ▶️'),
     h('button', { class: 'btn btn-biasa btn-lebar', onclick: () => confirmBox('Mau keluar? Untuk masuk lagi, kamu perlu Kode Siswa.', () => keluar.click(), { yes: 'Ya, keluar', no: 'Tidak' }) }, '🚪 Keluar / Ganti Siswa'),
+    h('button', { class: 'tautan', onclick: () => go('/panduan/siswa') }, '📘 Cara memakai aplikasi'),
     keluar);
 }

@@ -7,6 +7,7 @@ import { h, fill, terbilang } from './util.js';
 import { ACTIVITIES, ACTIVITY_HELP, jumlahSoal } from './activities.js';
 import { renderGuru, renderAuth, renderPilihJenjang } from './guru.js';
 import { renderGabung, renderAkunSiswa } from './siswa.js';
+import { renderPanduan } from './panduan.js';
 import { renderPendamping } from './kelas.js';
 import { createMascot, MASCOT_NAME } from './mascot.js';
 import { confetti, burstAt } from './effects.js';
@@ -65,6 +66,7 @@ function route() {
   setTema(parts[0] === 'belajar' || parts[0] === 'modul' ? '' : 'beranda');
 
   if (parts[0] === 'kredit') return screenCredits();
+  if (parts[0] === 'panduan') return renderPanduan(app, parts[1]);
   // Siswa kelas: bergabung dengan kode, lalu belajar dengan progresnya sendiri tanpa akun pendamping.
   if (parts[0] === 'gabung') return renderGabung(app, parts[1], route);
   if (store.student() && parts[0] === 'akun-siswa') return renderAkunSiswa(app);
@@ -131,6 +133,7 @@ function screenProfiles() {
         'footer',
         { class: 'kaki' },
         h('button', { class: 'btn btn-biasa', onclick: () => go('/guru') }, `🧑‍🏫 Panel Guru (${store.teacher().name} · ${store.teacher().level})`),
+        h('button', { class: 'tautan', onclick: () => go('/panduan') }, '📘 Panduan penggunaan'),
         h('button', { class: 'tautan', onclick: () => go('/kredit') }, 'Sumber gambar & lisensi')
       )
     )
@@ -582,7 +585,7 @@ route();
 if (store.akun()) {
   const sebelum = JSON.stringify(store.akun());
   const segarkan = () => {
-    if (!sedangMain && !/^#\/(guru|kredit|profil-baru|gabung|pendamping|akun-siswa)/.test(location.hash)) route();
+    if (!sedangMain && !/^#\/(guru|kredit|profil-baru|gabung|pendamping|akun-siswa|panduan)/.test(location.hash)) route();
   };
   api
     .pull()

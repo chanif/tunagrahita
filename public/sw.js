@@ -1,6 +1,6 @@
 // Service worker Si PINTAR: menyimpan aplikasi di perangkat agar tetap bisa dibuka tanpa internet.
 // NAIKKAN nomor VERSION setiap kali ada perubahan file, supaya perangkat siswa mendapat versi baru.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `sipintar-${VERSION}`;
 const IMG_CACHE = 'sipintar-gambar-v1'; // foto hewan & uang: disimpan saat pertama kali dipakai
 
@@ -12,6 +12,7 @@ const ASSETS = [
   '/js/ui.js',
   '/js/guru.js',
   '/js/kelas.js',
+  '/js/panduan.js',
   '/js/siswa.js',
   '/js/api.js',
   '/js/activities.js',

@@ -20,6 +20,7 @@ ditemani maskot **Ciko si Beo** (beo Indonesia, *Gracula religiosa*).
 - Suara bahasa Indonesia yang ceria: tempo pelan, nada bervariasi per kalimat (bisa diatur di Panel Guru)
 - Dua cara belajar: **Belajar Sendiri** dan **Dengan Pendamping** (ada panduan & catatan tingkat bantuan)
 - **Kelas**: siswa bergabung lewat kode/tautan dari perangkat masing-masing tanpa akun pendamping; satu kelas bisa punya beberapa pendamping
+- **Panduan penggunaan** untuk siswa dan pendamping: `/#/panduan/siswa`, `/#/panduan/pendamping` (tanpa login)
 - **Panel guru**: kemajuan siswa dari semua perangkat tersimpan di Cloudflare D1
 
 ## Isi materi
@@ -62,6 +63,7 @@ public/                  ← tampilan (tanpa build step)
     app.js               ← layar siswa, peta level, alur bermain
     guru.js              ← panel guru (masuk/daftar, dasbor, pengaturan)
     kelas.js             ← panel guru: tab Kelas
+    panduan.js           ← halaman panduan penggunaan
     siswa.js             ← layar gabung/masuk siswa dengan kode
     api.js               ← komunikasi dengan server
     activities.js        ← template aktivitas
