@@ -1,5 +1,6 @@
 // Komponen antarmuka yang dipakai bersama oleh layar siswa dan layar guru.
 import { h } from './util.js';
+import { LEVELS } from './content/index.js';
 import { speak, stopSpeak } from './speech.js';
 import * as store from './store.js';
 import { sfx } from './sfx.js';
@@ -76,6 +77,43 @@ export function stars(n) {
     { class: 'bintang-kecil', 'aria-label': `${n} bintang` },
     [1, 2, 3].map((k) => h('span', { class: k <= n ? 'on' : 'off' }, '★'))
   );
+}
+
+/** Dropdown pindah jenjang untuk guru. Setiap jenjang punya siswa, kelas, materi, dan datanya sendiri. */
+export function pilihJenjang(setelah) {
+  const kini = store.teacher().level;
+  const sel = h('select', { class: 'input', 'aria-label': 'Jenjang yang dibuka' }, Object.entries(LEVELS).map(([v, l]) => h('option', { value: v, selected: v === kini }, `${l.icon} ${l.label} · ${l.full}`)));
+  sel.addEventListener('change', () => {
+    store.setJenjang(sel.value);
+    sfx.tap();
+    setelah();
+  });
+  return h('label', { class: 'pilih-jenjang' }, h('span', {}, 'Jenjang'), sel);
+}
+
+/** Pilihan gambar (avatar) siswa. */
+export function avatarGrid(current, onPick) {
+  const wrap = h('div', { class: 'grid-avatar', role: 'radiogroup', 'aria-label': 'Pilih gambar' });
+  wrap.append(
+    ...AVATARS.map((a) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'avatar-btn',
+          role: 'radio',
+          'aria-checked': String(a === current),
+          onclick: (e) => {
+            wrap.querySelectorAll('.avatar-btn').forEach((b) => b.setAttribute('aria-checked', String(b === e.currentTarget)));
+            sfx.tap();
+            onPick(a);
+          },
+        },
+        a
+      )
+    )
+  );
+  return wrap;
 }
 
 /** Kelompok tombol pilihan (seperti radio button, tetapi besar). */

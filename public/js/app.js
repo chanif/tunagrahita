@@ -6,10 +6,12 @@ import { sfx } from './sfx.js';
 import { h, fill, terbilang } from './util.js';
 import { ACTIVITIES, ACTIVITY_HELP, jumlahSoal } from './activities.js';
 import { renderGuru, renderAuth, renderPilihJenjang } from './guru.js';
+import { renderGabung, renderAkunSiswa } from './siswa.js';
+import { renderPendamping } from './kelas.js';
 import { createMascot, MASCOT_NAME } from './mascot.js';
 import { confetti, burstAt } from './effects.js';
 import { resetDnd } from './dnd.js';
-import { AVATARS, MODES, HELP, go, confirmBox, topbar, stars, choiceGroup, brand, pasangTombolSuara, APP_NAME } from './ui.js';
+import { AVATARS, MODES, HELP, go, confirmBox, topbar, stars, choiceGroup, avatarGrid, pilihJenjang, brand, pasangTombolSuara, APP_NAME } from './ui.js';
 
 const app = document.getElementById('app');
 
@@ -26,7 +28,7 @@ const autoSay = (t, mood) => store.settings().autoRead && speak(t, { mood });
 const setTema = (t = '') => (document.body.dataset.tema = t);
 
 const profileChip = (p) =>
-  h('button', { class: 'chip', 'aria-label': 'Ganti siswa', onclick: () => go('/') }, h('span', { class: 'chip-avatar' }, p.avatar), p.name);
+  h('button', { class: 'chip', 'aria-label': store.student() ? 'Akun siswa' : 'Ganti siswa', onclick: () => go(store.student() ? '/akun-siswa' : '/') }, h('span', { class: 'chip-avatar' }, p.avatar), p.name);
 
 /** Baris maskot + gelembung bicara. */
 function mascotRow(text, sayText, size = 'md') {
@@ -63,20 +65,25 @@ function route() {
   setTema(parts[0] === 'belajar' || parts[0] === 'modul' ? '' : 'beranda');
 
   if (parts[0] === 'kredit') return screenCredits();
+  // Siswa kelas: bergabung dengan kode, lalu belajar dengan progresnya sendiri tanpa akun pendamping.
+  if (parts[0] === 'gabung') return renderGabung(app, parts[1], route);
+  if (store.student() && parts[0] === 'akun-siswa') return renderAkunSiswa(app);
+  const akun = store.akun();
   // Gerbang: harus masuk dengan akun, dan akun harus sudah punya jenjang.
-  if (!t) return renderAuth(app, route);
-  if (!t.level) return renderPilihJenjang(app, route);
-  if (parts[0] === 'guru') return renderGuru(app);
-  if (parts[0] === 'profil-baru') return screenNewProfile();
+  if (!akun) return renderAuth(app, route);
+  if (!akun.level) return renderPilihJenjang(app, route);
+  if (t && parts[0] === 'pendamping') return renderPendamping(app, parts[1]);
+  if (t && parts[0] === 'guru') return renderGuru(app);
+  if (t && parts[0] === 'profil-baru') return screenNewProfile();
   if (p && parts[0] === 'belajar' && SUBJECTS[parts[1]]) return screenLevels(p, parts[1]);
   if (p && parts[0] === 'belajar') return screenSubjects(p);
   if (p && parts[0] === 'modul') {
     const m = moduleById(parts[1]);
-    // Jenjang terkunci pada akun: alamat level milik jenjang lain ditolak.
-    if (m && (m.level === t.level || m.level === '*')) return screenPetunjuk(p, m);
+    // Hanya materi jenjang yang sedang dibuka (guru) atau jenjang siswa itu sendiri.
+    if (m && (m.level === akun.level || m.level === '*')) return screenPetunjuk(p, m);
     if (m) return go('/belajar');
   }
-  return screenProfiles();
+  return t ? screenProfiles() : screenSubjects(p);
 }
 
 // ---------- Layar: beranda / pilih siswa ----------
@@ -92,6 +99,7 @@ function screenProfiles() {
       'main',
       { class: 'layar' },
       h('div', { class: 'hero' }, brand()),
+      pilihJenjang(route),
       mr.row,
       h(
         'div',
@@ -137,28 +145,10 @@ function screenNewProfile() {
   const catat = () => store.setForm('siswa', { ...f, name: nameIn.value });
   const nameIn = h('input', { class: 'input', type: 'text', maxlength: '20', placeholder: 'Tulis nama', autocomplete: 'off', id: 'nama', value: f.name, oninput: () => catat() });
   const err = h('p', { class: 'galat', 'aria-live': 'polite' });
-  const avatarGrid = h(
-    'div',
-    { class: 'grid-avatar', role: 'radiogroup', 'aria-label': 'Pilih gambar' },
-    AVATARS.map((a) =>
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'avatar-btn',
-          role: 'radio',
-          'aria-checked': String(a === f.avatar),
-          onclick: (e) => {
-            f.avatar = a;
-            catat();
-            avatarGrid.querySelectorAll('.avatar-btn').forEach((b) => b.setAttribute('aria-checked', String(b === e.currentTarget)));
-            sfx.tap();
-          },
-        },
-        a
-      )
-    )
-  );
+  const gambar = avatarGrid(f.avatar, (a) => {
+    f.avatar = a;
+    catat();
+  });
   const save = () => {
     const name = nameIn.value.trim();
     if (!name) {
@@ -186,7 +176,7 @@ function screenNewProfile() {
         nameIn,
         err,
         h('div', { class: 'form-label' }, '2. Pilih gambar'),
-        avatarGrid,
+        gambar,
         h('div', { class: 'form-label' }, '3. Cara belajar'),
         choiceGroup(MODES, f.mode, (v, it) => {
           f.mode = v;
@@ -209,7 +199,7 @@ function screenSubjects(p) {
     h(
       'main',
       { class: 'layar' },
-      topbar({ title: `${APP_NAME} · ${p.level}`, right: profileChip(p), back: () => go('/') }),
+      topbar({ title: `${APP_NAME} · ${p.level}`, right: profileChip(p), back: store.student() ? null : () => go('/') }),
       mr.row,
       h(
         'div',
@@ -589,14 +579,14 @@ pasangTombolSuara();
 route();
 
 // Pulihkan data akun dari server. Layar digambar ulang hanya bila siswa tidak sedang mengerjakan kuis.
-if (store.teacher()) {
-  const sebelum = JSON.stringify(store.teacher());
+if (store.akun()) {
+  const sebelum = JSON.stringify(store.akun());
   const segarkan = () => {
-    if (!sedangMain && !/^#\/(guru|kredit|profil-baru)/.test(location.hash)) route();
+    if (!sedangMain && !/^#\/(guru|kredit|profil-baru|gabung|pendamping|akun-siswa)/.test(location.hash)) route();
   };
   api
     .pull()
-    .then((berubah) => (berubah || sebelum !== JSON.stringify(store.teacher())) && segarkan())
+    .then((berubah) => (berubah || sebelum !== JSON.stringify(store.akun())) && segarkan())
     .catch((e) => e.status === 401 && !sedangMain && route());
 }
 

@@ -12,13 +12,14 @@ ditemani maskot **Ciko si Beo** (beo Indonesia, *Gracula religiosa*).
   **seret & kelompokkan**, cocokkan kata–gambar, lengkapi huruf, dan **simulasi belanja dengan uang Rupiah asli**
 - Semua aktivitas seret bisa juga dengan cara **ketuk–ketuk** (ketuk kepingan, lalu ketuk tujuannya)
 - **Seret bebas**: kepingan boleh ditaruh di kotak mana saja dan dipindah lagi; kepingan lain tidak bergeser sendiri
-- **Akun wajib, satu akun satu jenjang** (SD/SMP/SMA): dipilih saat mendaftar, tidak bisa diganti, dan dijaga juga di server
+- **Akun wajib, satu akun guru untuk semua jenjang**: pindah SD/SMP/SMA lewat dropdown di beranda dan Panel Guru; siswa, kelas, materi, dan data tiap jenjang terpisah
 - **Halaman petunjuk** sebelum kuis: jumlah & jenis soal, cara menjawab, penilaian
 - **Autosave**: jawaban dan posisi kuis tersimpan di perangkat setiap kali menjawab, lalu dikirim ke akun; bisa dilanjutkan setelah keluar, ditutup, atau dari perangkat lain
 - **Tombol suara ON/OFF** di pojok kiri bawah semua halaman
 - Responsif (HP, tablet, laptop), bisa dipasang sebagai aplikasi (PWA) dan dibuka tanpa internet
 - Suara bahasa Indonesia yang ceria: tempo pelan, nada bervariasi per kalimat (bisa diatur di Panel Guru)
 - Dua cara belajar: **Belajar Sendiri** dan **Dengan Pendamping** (ada panduan & catatan tingkat bantuan)
+- **Kelas**: siswa bergabung lewat kode/tautan dari perangkat masing-masing tanpa akun pendamping; satu kelas bisa punya beberapa pendamping
 - **Panel guru**: kemajuan siswa dari semua perangkat tersimpan di Cloudflare D1
 
 ## Isi materi
@@ -49,6 +50,8 @@ Level terbuka berurutan (bisa dimatikan guru di Pengaturan). Modul hewan selalu 
 
 ```
 src/worker.js            ← API akun guru & sinkronisasi (Cloudflare Worker + D1)
+src/kelas.js             ← API kelas & siswa kelas
+src/hasil.js, util.js    ← simpan hasil belajar, fungsi bantu server
 public/                  ← tampilan (tanpa build step)
   index.html, sw.js, manifest.webmanifest, _headers
   css/style.css
@@ -58,6 +61,8 @@ public/                  ← tampilan (tanpa build step)
   js/
     app.js               ← layar siswa, peta level, alur bermain
     guru.js              ← panel guru (masuk/daftar, dasbor, pengaturan)
+    kelas.js             ← panel guru: tab Kelas
+    siswa.js             ← layar gabung/masuk siswa dengan kode
     api.js               ← komunikasi dengan server
     activities.js        ← template aktivitas
     mascot.js            ← maskot Ciko (SVG beranimasi)
@@ -91,10 +96,24 @@ Setiap memperbarui aplikasi, naikkan `VERSION` di `public/sw.js` agar perangkat 
 ## Akun & data
 
 - Guru/pendamping **daftar** dengan nama, email, dan kata sandi (≥ 8 karakter). Kata sandi disimpan sebagai hash PBKDF2.
-- Mendaftar wajib memilih jenjang. Akun lama yang belum punya jenjang diminta memilih satu kali saat dibuka.
+- Mendaftar wajib memilih jenjang awal (`teachers.level`). Jenjang yang sedang dibuka disimpan per akun di perangkat, jadi dua perangkat bisa membuka jenjang berbeda.
+- Jenjang melekat pada siswa dan kelas, ditentukan saat dibuat, dan tidak berubah saat guru pindah jenjang. Siswa kelas hanya membuka jenjang kelasnya.
 - Aplikasi harus dibuka dengan akun. Setelah masuk, belajar tetap bisa tanpa internet; data dikirim saat online kembali.
 - Autosave tersimpan di perangkat setiap menjawab, dan dikirim ke tabel `drafts` di D1 sekitar 3 detik kemudian.
 - Panel Guru: dasbor kemajuan per mapel & level, pengaturan suara, peta materi, unduh CSV, cadangan JSON.
+
+## Kelas
+
+| Kode | Untuk | Kegunaan |
+|---|---|---|
+| Kode Kelas (6) | Semua siswa | Bergabung ke kelas: `/#/gabung/KODE` |
+| Kode Siswa (8) | Satu siswa | Masuk lagi / pindah perangkat: `/#/gabung/KODE` |
+| Kode Pendamping (10) | Rekan pendamping | Ikut mengelola kelas (perlu akun guru): `/#/pendamping/KODE` |
+
+- Kelas mengikuti jenjang yang sedang dibuka saat dibuat. Paling banyak 100 siswa dan 20 pendamping tambahan per kelas; satu siswa satu kelas.
+- Siswa punya sesi sendiri (cookie `ssid`) dan server hanya memberi data siswa itu. Satu browser dipakai satu pengguna: masuk sebagai siswa mengeluarkan akun pendamping, dan sebaliknya.
+- Siswa yang bergabung lewat kode disimpan dengan `students.teacher_id = 'kelas:<id>'`, terpisah dari siswa milik akun. Siswa akun yang dimasukkan ke kelas tetap milik akunnya.
+- Kode salah dibatasi 30 kali per 15 menit per alamat internet.
 
 ## Menambah materi
 

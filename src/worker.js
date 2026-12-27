@@ -1,9 +1,11 @@
 // Si PINTAR — Worker API (akun guru & sinkronisasi hasil belajar) di atas Cloudflare D1.
 // File statis (public/) disajikan langsung oleh Cloudflare; Worker ini hanya menangani /api/*.
 
+import { json, fail, sha256, randomToken, pbkdf2, safeEqual, getCookie, sessionCookie, str, JENJANG, isLocked, noteFailure } from './util.js';
+import { stmtHasil, stmtDraft } from './hasil.js';
+import { SCHEMA_KELAS, siswaApi, kelasApi, hapusSesiSiswa } from './kelas.js';
+
 const SESSION_DAYS = 30;
-const PBKDF2_ITER = 100000; // batas maksimum di Workers
-const enc = new TextEncoder();
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS teachers (
@@ -26,10 +28,9 @@ const SCHEMA = [
      PRIMARY KEY (student_id, module_id))`,
   `CREATE INDEX IF NOT EXISTS idx_drafts_teacher ON drafts(teacher_id)`,
   `CREATE TABLE IF NOT EXISTS login_attempts (email TEXT PRIMARY KEY, count INTEGER NOT NULL, first_at INTEGER NOT NULL)`,
+  ...SCHEMA_KELAS,
 ];
 
-const JENJANG = ['SD', 'SMP', 'SMA'];
-const DRAFT_MAX = 20000; // batas ukuran satu autosave (karakter)
 
 let schemaReady = false;
 async function ensureSchema(db) {
@@ -45,55 +46,18 @@ async function ensureSchema(db) {
   schemaReady = true;
 }
 
-// ---------- utilitas ----------
-const json = (data, status = 200, headers = {}) =>
-  new Response(JSON.stringify(data), {
-    status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
-  });
-const fail = (status, error) => json({ error }, status);
-
-const b64url = (buf) =>
-  btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const randomToken = (bytes = 32) => b64url(crypto.getRandomValues(new Uint8Array(bytes)));
-const sha256 = async (s) => b64url(await crypto.subtle.digest('SHA-256', enc.encode(s)));
-
-async function pbkdf2(password, saltB64) {
-  const salt = Uint8Array.from(atob(saltB64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: PBKDF2_ITER }, key, 256);
-  return b64url(bits);
-}
-
-function safeEqual(a, b) {
-  const x = enc.encode(a);
-  const y = enc.encode(b);
-  if (x.length !== y.length) return false;
-  return crypto.subtle.timingSafeEqual ? crypto.subtle.timingSafeEqual(x, y) : x.every((v, i) => v === y[i]);
-}
-
-function getCookie(req, name) {
-  const m = (req.headers.get('cookie') || '').match(new RegExp(`(?:^|;\\s*)${name}=([^;]+)`));
-  return m ? m[1] : null;
-}
-
-function sessionCookie(token, url, maxAge) {
-  const secure = url.protocol === 'https:' ? '; Secure' : '';
-  return `sid=${token}; HttpOnly${secure}; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
-}
-
-const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const int = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
 const publicTeacher = (t) => ({ id: t.id, name: t.name, email: t.email, school: t.school || '', level: t.level || '' });
 
-async function createSession(db, teacherId, url) {
+/** Perangkat menjadi milik akun ini: sesi siswa di browser yang sama dihapus. Mengembalikan daftar cookie. */
+async function createSession(req, db, teacherId, url) {
+  await hapusSesiSiswa(req, db);
   const token = randomToken();
   const expires = Date.now() + SESSION_DAYS * 864e5;
   await db.batch([
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(Date.now()),
     db.prepare('INSERT INTO sessions (token_hash, teacher_id, expires_at) VALUES (?, ?, ?)').bind(await sha256(token), teacherId, expires),
   ]);
-  return sessionCookie(token, url, SESSION_DAYS * 86400);
+  return [sessionCookie(token, url, SESSION_DAYS * 86400), sessionCookie('', url, 0, 'ssid')];
 }
 
 async function currentTeacher(req, db) {
@@ -106,26 +70,6 @@ async function currentTeacher(req, db) {
     )
     .bind(await sha256(token), Date.now())
     .first();
-}
-
-// ---------- pembatas percobaan login (5 gagal / 15 menit per email) ----------
-const LOCK_MAX = 5;
-const LOCK_MS = 15 * 60 * 1000;
-async function isLocked(db, email) {
-  const r = await db.prepare('SELECT count, first_at FROM login_attempts WHERE email = ?').bind(email).first();
-  return r && r.count >= LOCK_MAX && Date.now() - r.first_at < LOCK_MS;
-}
-async function noteFailure(db, email) {
-  const now = Date.now();
-  await db
-    .prepare(
-      `INSERT INTO login_attempts (email, count, first_at) VALUES (?, 1, ?)
-       ON CONFLICT(email) DO UPDATE SET
-         count = CASE WHEN ? - first_at > ? THEN 1 ELSE count + 1 END,
-         first_at = CASE WHEN ? - first_at > ? THEN ? ELSE first_at END`
-    )
-    .bind(email, now, now, LOCK_MS, now, LOCK_MS, now)
-    .run();
 }
 
 // ---------- rute ----------
@@ -164,8 +108,8 @@ async function api(req, env, url) {
       .prepare('INSERT INTO teachers (id, email, name, school, pass_hash, salt, created_at, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(id, email, name, school, await pbkdf2(password, salt), salt, new Date().toISOString(), level)
       .run();
-    const cookie = await createSession(db, id, url);
-    return json({ teacher: { id, name, email, school, level } }, 201, { 'set-cookie': cookie });
+    const cookies = await createSession(req, db, id, url);
+    return json({ teacher: { id, name, email, school, level } }, 201, {}, cookies);
   }
 
   if (path === '/login' && method === 'POST') {
@@ -178,8 +122,8 @@ async function api(req, env, url) {
       return fail(401, 'Email atau kata sandi salah.');
     }
     await db.prepare('DELETE FROM login_attempts WHERE email = ?').bind(email).run();
-    const cookie = await createSession(db, t.id, url);
-    return json({ teacher: publicTeacher(t) }, 200, { 'set-cookie': cookie });
+    const cookies = await createSession(req, db, t.id, url);
+    return json({ teacher: publicTeacher(t) }, 200, {}, cookies);
   }
 
   if (path === '/logout' && method === 'POST') {
@@ -188,9 +132,14 @@ async function api(req, env, url) {
     return json({ ok: true }, 200, { 'set-cookie': sessionCookie('', url, 0) });
   }
 
+  // Siswa yang belajar dari perangkat sendiri (kelas), tanpa akun pendamping.
+  if (path.startsWith('/siswa/')) return siswaApi(path, method, body, req, db, url);
+
   // --- rute di bawah ini wajib login ---
   const teacher = await currentTeacher(req, db);
   if (!teacher) return fail(401, 'Silakan masuk terlebih dahulu.');
+
+  if (path === '/kelas' || path.startsWith('/kelas/')) return kelasApi(path, method, body, req, db, teacher);
 
   if (path === '/me' && method === 'GET') return json({ teacher: publicTeacher(teacher) });
 
@@ -201,7 +150,7 @@ async function api(req, env, url) {
     return json({ teacher: { ...publicTeacher(teacher), name, school } });
   }
 
-  // Akun lama (dibuat sebelum ada jenjang) memilih jenjang SATU KALI. Setelah terisi tidak bisa diubah.
+  // Akun lama (dibuat sebelum ada jenjang) memilih jenjang awal satu kali. Pindah jenjang diatur per perangkat.
   if (path === '/level' && method === 'POST') {
     const level = str(body.level, 8);
     if (!JENJANG.includes(level)) return fail(400, 'Pilih jenjang pendidikan dulu (SD, SMP, atau SMA).');
@@ -211,8 +160,8 @@ async function api(req, env, url) {
   }
 
   if (path === '/sync' && method === 'POST') {
-    // Akun hanya boleh menyimpan data untuk jenjangnya sendiri.
-    const sesuai = (x) => x && (!teacher.level || x.level === teacher.level);
+    // Satu akun guru mengelola semua jenjang. Setiap siswa & hasil membawa jenjangnya sendiri.
+    const sesuai = (x) => x && JENJANG.includes(x.level);
     const students = (Array.isArray(body.students) ? body.students.slice(0, 500) : []).filter(sesuai);
     const results = (Array.isArray(body.results) ? body.results.slice(0, 5000) : []).filter(sesuai);
     const drafts = Array.isArray(body.drafts) ? body.drafts.slice(0, 500) : [];
@@ -223,48 +172,21 @@ async function api(req, env, url) {
       if (!id) continue;
       stmts.push(
         db
+          // Jenjang siswa ditentukan saat dibuat dan tidak ikut diperbarui.
           .prepare(
             `INSERT INTO students (id, teacher_id, name, avatar, level, mode, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(id) DO UPDATE SET name = excluded.name, avatar = excluded.avatar, level = excluded.level,
+             ON CONFLICT(id) DO UPDATE SET name = excluded.name, avatar = excluded.avatar,
                mode = excluded.mode, updated_at = excluded.updated_at
              WHERE students.teacher_id = excluded.teacher_id`
           )
           .bind(id, teacher.id, str(s.name, 40) || 'Siswa', str(s.avatar, 16), str(s.level, 8), str(s.mode, 16), str(s.createdAt, 40) || now, now)
       );
     }
-    for (const r of results) {
-      const id = str(r.id, 64);
-      if (!id || !str(r.pid, 64) || !str(r.mid, 64)) continue;
-      stmts.push(
-        db
-          .prepare(
-            `INSERT OR IGNORE INTO results (id, teacher_id, student_id, module_id, at, level, mode, stars, correct, total, wrong, help, seconds)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-          )
-          .bind(id, teacher.id, str(r.pid, 64), str(r.mid, 64), str(r.at, 40) || now, str(r.level, 8), str(r.mode, 16),
-            int(r.stars), int(r.correct), int(r.total), int(r.wrong), str(r.help, 300), int(r.seconds))
-      );
-    }
-    for (const d of drafts) {
-      const pid = str(d?.pid, 64);
-      const mid = str(d?.mid, 64);
-      const at = str(d?.at, 40);
-      const data = d?.data ? JSON.stringify(d.data) : null;
-      if (!pid || !mid || !at || (data && data.length > DRAFT_MAX)) continue;
-      // Hanya untuk siswa milik akun ini, dan simpanan yang lebih lama tidak menimpa yang lebih baru.
-      stmts.push(
-        db
-          .prepare(
-            `INSERT INTO drafts (student_id, module_id, teacher_id, data, at)
-             SELECT ?1, ?2, ?3, ?4, ?5 WHERE EXISTS (SELECT 1 FROM students WHERE id = ?1 AND teacher_id = ?3)
-             ON CONFLICT(student_id, module_id) DO UPDATE SET data = excluded.data, at = excluded.at
-             WHERE drafts.teacher_id = excluded.teacher_id AND excluded.at > drafts.at`
-          )
-          .bind(pid, mid, teacher.id, data, at)
-      );
-    }
-    for (let i = 0; i < stmts.length; i += 90) await db.batch(stmts.slice(i, i + 90));
+    for (const r of results) stmts.push(stmtHasil(db, teacher.id, r));
+    for (const d of drafts) stmts.push(stmtDraft(db, teacher.id, d));
+    const jalan = stmts.filter(Boolean);
+    for (let i = 0; i < jalan.length; i += 90) await db.batch(jalan.slice(i, i + 90));
     return json({ ok: true, students: students.length, results: results.length });
   }
 
@@ -289,21 +211,31 @@ async function api(req, env, url) {
   }
 
   if (path === '/dashboard' && method === 'GET') {
+    // ?level=SD membatasi ke satu jenjang, supaya batas 5000 hasil tidak terpakai jenjang lain.
+    const minta = url.searchParams.get('level');
+    const level = JENJANG.includes(minta) ? minta : null;
     const [students, results] = await db.batch([
-      db.prepare('SELECT id, name, avatar, level, mode, created_at AS createdAt FROM students WHERE teacher_id = ? ORDER BY name').bind(teacher.id),
+      db
+        .prepare('SELECT id, name, avatar, level, mode, created_at AS createdAt FROM students WHERE teacher_id = ?1 AND (?2 IS NULL OR level = ?2) ORDER BY name')
+        .bind(teacher.id, level),
       db
         .prepare(
           `SELECT id, student_id AS pid, module_id AS mid, at, level, mode, stars, correct, total, wrong, help, seconds
-           FROM results WHERE teacher_id = ? ORDER BY at DESC LIMIT 5000`
+           FROM results WHERE teacher_id = ?1
+             AND (?2 IS NULL OR student_id IN (SELECT id FROM students WHERE teacher_id = ?1 AND level = ?2))
+           ORDER BY at DESC LIMIT 5000`
         )
-        .bind(teacher.id),
+        .bind(teacher.id, level),
     ]);
     return json({ teacher: publicTeacher(teacher), students: students.results, results: results.results });
   }
 
   const del = path.match(/^\/students\/([\w-]{1,64})$/);
   if (del && method === 'DELETE') {
+    const punyaku = 'student_id IN (SELECT id FROM students WHERE teacher_id = ? AND id = ?)';
     await db.batch([
+      db.prepare(`DELETE FROM student_sessions WHERE ${punyaku}`).bind(teacher.id, del[1]),
+      db.prepare(`DELETE FROM class_students WHERE ${punyaku}`).bind(teacher.id, del[1]),
       db.prepare('DELETE FROM results WHERE teacher_id = ? AND student_id = ?').bind(teacher.id, del[1]),
       db.prepare('DELETE FROM drafts WHERE teacher_id = ? AND student_id = ?').bind(teacher.id, del[1]),
       db.prepare('DELETE FROM students WHERE teacher_id = ? AND id = ?').bind(teacher.id, del[1]),

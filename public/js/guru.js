@@ -5,13 +5,15 @@ import * as api from './api.js';
 import { h, fill, download } from './util.js';
 import { speak, indoVoices, currentVoice, speechAvailable, refreshVoice } from './speech.js';
 import { ACTIVITY_NAMES } from './activities.js';
-import { MODES, HELP, go, confirmBox, topbar, stars, brand, choiceGroup } from './ui.js';
+import { tabKelas } from './kelas.js';
+import { MODES, HELP, go, confirmBox, topbar, stars, brand, choiceGroup, pilihJenjang } from './ui.js';
 
 let tab = 'siswa';
 let verified = false;
 
 const TABS = [
   ['siswa', '👥 Siswa'],
+  ['kelas', '🏫 Kelas'],
   ['pengaturan', '⚙️ Pengaturan'],
   ['materi', '🗺️ Peta Materi'],
   ['data', '💾 Data'],
@@ -19,8 +21,10 @@ const TABS = [
 ];
 
 const helpLabel = (v) => HELP.find((x) => x.value === v)?.label || v;
-const fmtDate = (iso) =>
+export const fmtDate = (iso) =>
   new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+export const pilihTab = (key) => (tab = key);
 
 export function renderGuru(app) {
   const t = store.teacher();
@@ -37,8 +41,8 @@ export function renderGuru(app) {
     { class: 'tab', role: 'tablist' },
     TABS.map(([key, label]) => h('button', { role: 'tab', 'aria-selected': String(tab === key), onclick: () => ((tab = key), renderGuru(app)) }, label))
   );
-  fill(app, h('main', { class: 'layar guru' }, topbar({ back: () => go('/'), title: 'Panel Guru' }), h('p', { class: 'sapa-guru' }, `Halo, ${t.name}${t.school ? ' · ' + t.school : ''} · Jenjang ${t.level}`), tabsEl, body));
-  ({ siswa: tabSiswa, pengaturan: tabPengaturan, materi: tabMateri, data: tabData, akun: tabAkun })[tab](body, () => renderGuru(app));
+  fill(app, h('main', { class: 'layar guru' }, topbar({ back: () => go('/'), title: 'Panel Guru' }), h('p', { class: 'sapa-guru' }, `Halo, ${t.name}${t.school ? ' · ' + t.school : ''}`), pilihJenjang(() => renderGuru(app)), tabsEl, body));
+  ({ siswa: tabSiswa, kelas: tabKelas, pengaturan: tabPengaturan, materi: tabMateri, data: tabData, akun: tabAkun })[tab](body, () => renderGuru(app));
 }
 
 const pilihanJenjang = () => Object.entries(LEVELS).map(([value, l]) => ({ value, icon: l.icon, label: l.label, desc: l.full }));
@@ -48,7 +52,7 @@ async function pulihkan() {
   await api.pull().catch(() => {});
 }
 
-/** Akun lama yang dibuat sebelum ada jenjang: pilih satu kali, lalu terkunci. */
+/** Akun lama yang dibuat sebelum ada jenjang: pilih jenjang awal satu kali. */
 export function renderPilihJenjang(app, selesai) {
   let level = null;
   const msg = h('p', { class: 'galat', 'aria-live': 'polite' });
@@ -75,8 +79,8 @@ export function renderPilihJenjang(app, selesai) {
       h(
         'div',
         { class: 'form kartu-form' },
-        h('h2', {}, 'Pilih jenjang pendidikan'),
-        h('p', {}, 'Akun ini hanya akan membuka materi jenjang yang dipilih. Pilihan ini tidak bisa diganti.'),
+        h('h2', {}, 'Pilih jenjang awal'),
+        h('p', {}, 'Jenjang ini dibuka pertama kali. Setelah itu Anda bisa pindah ke SD, SMP, atau SMA kapan saja.'),
         choiceGroup(pilihanJenjang(), null, (v) => (level = v)),
         msg,
         btn,
@@ -113,12 +117,12 @@ export function renderAuth(app, selesai, mode = store.form('daftar').buka ? 'daf
       h('button', { type: 'button', 'aria-selected': String(daftar), onclick: () => renderAuth(app, selesai, 'daftar') }, 'Daftar Akun Baru')),
     daftar
       ? [
-          h('div', { class: 'form-label' }, 'Jenjang pendidikan (wajib)'),
+          h('div', { class: 'form-label' }, 'Jenjang awal (wajib)'),
           choiceGroup(pilihanJenjang(), level, (v) => {
             level = v;
             catat();
           }),
-          h('p', { class: 'kecil' }, 'Akun hanya membuka materi jenjang ini dan tidak bisa diganti setelah mendaftar.'),
+          h('p', { class: 'kecil' }, 'Satu akun bisa dipakai untuk semua jenjang. Setelah masuk, Anda bisa pindah ke SD, SMP, atau SMA kapan saja.'),
           fName,
           fSchool,
         ]
@@ -151,7 +155,19 @@ export function renderAuth(app, selesai, mode = store.form('daftar').buka ? 'daf
       btn.textContent = daftar ? 'Daftar' : 'Masuk';
     }
   });
-  fill(app, h('main', { class: 'layar' }, h('div', { class: 'hero' }, brand()), form));
+  const undangan = location.hash.startsWith('#/pendamping/');
+  fill(
+    app,
+    h(
+      'main',
+      { class: 'layar' },
+      h('div', { class: 'hero' }, brand()),
+      undangan
+        ? h('p', { class: 'peringatan kotak-masuk' }, 'Anda diundang menjadi pendamping kelas. Masuk atau daftar dulu, lalu undangannya terbuka otomatis.')
+        : h('button', { class: 'btn btn-biasa kotak-masuk tombol-siswa', onclick: () => go('/gabung') }, '🎒 Aku Siswa: Masuk dengan Kode'),
+      form
+    )
+  );
   if (!daftar) email.focus();
 }
 
@@ -160,11 +176,57 @@ async function loadData() {
   try {
     await api.sync().catch(() => {});
     const d = await api.dashboard();
-    const lain = d.students.filter((s) => s.level !== store.teacher().level).length;
-    return { ...d, students: d.students.filter((s) => s.level === store.teacher().level), lain, source: 'server' };
+    return { ...d, source: 'server' };
   } catch (e) {
     return { students: store.profiles(), results: [...store.sessions()].reverse(), source: 'lokal', error: e.message };
   }
+}
+
+/** Rincian per mapel & level untuk satu siswa. res = riwayat, terbaru dulu. */
+export function rincianMapel(level, res) {
+  const best = {};
+  const plays = {};
+  for (const r of res) {
+    best[r.mid] = Math.max(best[r.mid] || 0, r.stars);
+    plays[r.mid] = (plays[r.mid] || 0) + 1;
+  }
+  const lastOf = (mid) => res.find((r) => r.mid === mid);
+
+  return Object.entries(SUBJECTS).map(([sk, subj]) => {
+    const mods = modulesFor(level, sk);
+    const done = mods.filter((m) => best[m.id]).length;
+    return h(
+      'details',
+      { class: 'mapel-guru' },
+      h('summary', {}, h('span', {}, `${subj.icon} ${subj.name}`), h('span', { class: 'bar' }, h('i', { style: `width:${(done / mods.length) * 100}%` })), h('span', { class: 'kecil' }, `${done}/${mods.length}`)),
+      h(
+        'div',
+        { class: 'tabel-wrap' },
+        h(
+          'table',
+          { class: 'tabel' },
+          h('thead', {}, h('tr', {}, ['Lv', 'Materi', 'Bintang', 'Main', 'Terakhir', 'Bantuan'].map((t) => h('th', {}, t)))),
+          h(
+            'tbody',
+            {},
+            mods.map((m) => {
+              const last = lastOf(m.id);
+              return h(
+                'tr',
+                {},
+                h('td', {}, String(m.no)),
+                h('td', {}, m.title),
+                h('td', {}, best[m.id] ? stars(best[m.id]) : '–'),
+                h('td', {}, String(plays[m.id] || 0)),
+                h('td', {}, last && last.total ? `${last.correct}/${last.total} (${Math.round((last.correct / last.total) * 100)}%)` : last ? '✔️' : '–'),
+                h('td', {}, last?.help ? last.help.split(' | ').map(helpLabel).join(', ') : last ? '(mandiri)' : '–')
+              );
+            })
+          )
+        )
+      )
+    );
+  });
 }
 
 async function tabSiswa(body, rerender) {
@@ -173,58 +235,15 @@ async function tabSiswa(body, rerender) {
   if (!body.isConnected) return;
   fill(
     body,
-    d.source === 'lokal' ? h('div', { class: 'peringatan' }, h('b', {}, 'Mode offline. '), `Menampilkan data di perangkat ini saja. (${d.error})`) : h('p', { class: 'kecil' }, `✔️ Tersinkron. ${d.students.length} siswa dari semua perangkat Anda.`)
+    d.source === 'lokal' ? h('div', { class: 'peringatan' }, h('b', {}, 'Mode offline. '), `Menampilkan data di perangkat ini saja. (${d.error})`) : h('p', { class: 'kecil' }, `✔️ Tersinkron. ${d.students.length} siswa jenjang ${store.teacher().level} dari semua perangkat Anda.`)
   );
-  if (d.lain) body.append(h('p', { class: 'kecil' }, `${d.lain} siswa jenjang lain dari sebelum pembaruan masih tersimpan, tetapi tidak dibuka karena akun ini untuk jenjang ${store.teacher().level}.`));
   if (!d.students.length) {
-    body.append(h('p', { class: 'kosong' }, 'Belum ada siswa. Tambahkan dari halaman awal di perangkat siswa saat Anda sudah masuk.'));
+    body.append(h('p', { class: 'kosong' }, `Belum ada siswa di jenjang ${store.teacher().level}. Tambahkan dari halaman awal di perangkat siswa saat Anda sudah masuk. Siswa yang bergabung lewat kode ada di tab Kelas.`));
     return;
   }
   for (const s of d.students) {
     const res = d.results.filter((r) => r.pid === s.id); // terbaru dulu
-    const best = {};
-    const plays = {};
-    for (const r of res) {
-      best[r.mid] = Math.max(best[r.mid] || 0, r.stars);
-      plays[r.mid] = (plays[r.mid] || 0) + 1;
-    }
-    const lastOf = (mid) => res.find((r) => r.mid === mid);
-
-    const perMapel = Object.entries(SUBJECTS).map(([sk, subj]) => {
-      const mods = modulesFor(s.level, sk);
-      const done = mods.filter((m) => best[m.id]).length;
-      return h(
-        'details',
-        { class: 'mapel-guru' },
-        h('summary', {}, h('span', {}, `${subj.icon} ${subj.name}`), h('span', { class: 'bar' }, h('i', { style: `width:${(done / mods.length) * 100}%` })), h('span', { class: 'kecil' }, `${done}/${mods.length}`)),
-        h(
-          'div',
-          { class: 'tabel-wrap' },
-          h(
-            'table',
-            { class: 'tabel' },
-            h('thead', {}, h('tr', {}, ['Lv', 'Materi', 'Bintang', 'Main', 'Terakhir', 'Bantuan'].map((t) => h('th', {}, t)))),
-            h(
-              'tbody',
-              {},
-              mods.map((m) => {
-                const last = lastOf(m.id);
-                return h(
-                  'tr',
-                  {},
-                  h('td', {}, String(m.no)),
-                  h('td', {}, m.title),
-                  h('td', {}, best[m.id] ? stars(best[m.id]) : '–'),
-                  h('td', {}, String(plays[m.id] || 0)),
-                  h('td', {}, last && last.total ? `${last.correct}/${last.total} (${Math.round((last.correct / last.total) * 100)}%)` : last ? '✔️' : '–'),
-                  h('td', {}, last?.help ? last.help.split(' | ').map(helpLabel).join(', ') : last ? '(mandiri)' : '–')
-                );
-              })
-            )
-          )
-        )
-      );
-    });
+    const perMapel = rincianMapel(s.level, res);
 
     body.append(
       h(
@@ -371,7 +390,7 @@ function tabMateri(body) {
 }
 
 // ---------- Tab: Data ----------
-function toCSV(results, students) {
+export function toCSV(results, students) {
   const head = ['Tanggal', 'Nama', 'Jenjang', 'Mapel', 'Level', 'Materi', 'Mode', 'Benar percobaan pertama', 'Jumlah soal', 'Persentase', 'Jumlah mencoba lagi', 'Bintang', 'Bantuan', 'Durasi (detik)'];
   const rows = results.map((l) => {
     const p = students.find((s) => s.id === l.pid);
@@ -382,7 +401,8 @@ function toCSV(results, students) {
       (l.help || '').split(' | ').filter(Boolean).map(helpLabel).join(', '), l.seconds,
     ];
   });
-  const esc = (c) => `"${String(c ?? '').replace(/"/g, '""')}"`;
+  // Tanda kutip di depan =, +, -, @ mencegah nama siswa terbaca sebagai rumus oleh Excel.
+  const esc = (c) => `"${String(c ?? '').replace(/^[=+\-@\t]/, "'$&").replace(/"/g, '""')}"`;
   return '\uFEFF' + [head, ...rows].map((r) => r.map(esc).join(';')).join('\r\n');
 }
 
@@ -408,21 +428,21 @@ function tabData(body, rerender) {
     const d = await loadData();
     csvBtn.disabled = false;
     if (!d.results.length) return (msg.textContent = 'Belum ada riwayat belajar.');
-    download(`sipintar-riwayat-${today}.csv`, toCSV([...d.results].reverse(), d.students), 'text/csv;charset=utf-8');
+    download(`sipintar-riwayat-${store.teacher().level}-${today}.csv`, toCSV([...d.results].reverse(), d.students), 'text/csv;charset=utf-8');
   });
 
   body.append(
     h('section', { class: 'kartu-guru' }, h('h2', {}, '📊 Riwayat Belajar'),
-      h('p', {}, 'Unduh semua riwayat belajar siswa Anda (dari semua perangkat) sebagai CSV untuk Excel / Google Sheets, misalnya untuk data pre-test dan post-test.'), csvBtn, msg),
+      h('p', {}, 'Unduh riwayat belajar siswa Anda pada jenjang yang sedang dibuka (dari semua perangkat) sebagai CSV untuk Excel / Google Sheets, misalnya untuk data pre-test dan post-test.'), csvBtn, msg),
     h('section', { class: 'kartu-guru' }, h('h2', {}, '💾 Cadangan Perangkat Ini'),
-      h('p', {}, 'Simpan atau pulihkan data siswa yang tersimpan di perangkat ini.'),
+      h('p', {}, `Simpan atau pulihkan data siswa jenjang ${store.teacher().level} yang tersimpan di perangkat ini.`),
       h('div', { class: 'grup-kecil' },
-        h('button', { class: 'btn btn-biasa', onclick: () => download(`sipintar-cadangan-${today}.json`, JSON.stringify(store.exportData(), null, 2), 'application/json') }, '⬇️ Simpan Cadangan'),
+        h('button', { class: 'btn btn-biasa', onclick: () => download(`sipintar-cadangan-${store.teacher().level}-${today}.json`, JSON.stringify(store.exportData(), null, 2), 'application/json') }, '⬇️ Simpan Cadangan'),
         h('button', { class: 'btn btn-biasa', onclick: () => fileIn.click() }, '⬆️ Pulihkan Cadangan')),
       fileIn),
     h('section', { class: 'kartu-guru' }, h('h2', {}, '⚠️ Hapus Data Perangkat Ini'),
-      h('p', {}, 'Menghapus siswa dan riwayat di perangkat ini saja. Data yang sudah tersinkron ke akun Anda tetap aman.'),
-      h('button', { class: 'btn btn-bahaya', onclick: () => confirmBox('Yakin menghapus semua data di perangkat ini?', () => (store.resetAll(), rerender()), { yes: 'Hapus', no: 'Batal' }) }, '🗑️ Hapus Data Perangkat'))
+      h('p', {}, `Menghapus siswa dan riwayat jenjang ${store.teacher().level} di perangkat ini saja. Data yang sudah tersinkron ke akun Anda tetap aman.`),
+      h('button', { class: 'btn btn-bahaya', onclick: () => confirmBox(`Yakin menghapus semua data jenjang ${store.teacher().level} di perangkat ini?`, () => (store.resetAll(), rerender()), { yes: 'Hapus', no: 'Batal' }) }, '🗑️ Hapus Data Perangkat'))
   );
 }
 
@@ -438,7 +458,7 @@ function tabAkun(body, rerender) {
       { class: 'kartu-guru' },
       h('h2', {}, '🧑‍🏫 Profil Guru'),
       h('p', {}, 'Email: ', h('b', {}, t.email)),
-      h('p', {}, 'Jenjang: ', h('b', {}, LEVELS[t.level].full), ' 🔒'),
+      h('p', {}, 'Jenjang yang dibuka: ', h('b', {}, LEVELS[t.level].full), '. Akun ini bisa dipakai di SD, SMP, dan SMA.'),
       h('label', { class: 'form-label' }, 'Nama', name),
       h('label', { class: 'form-label' }, 'Sekolah', school),
       h('button', {

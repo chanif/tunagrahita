@@ -12,7 +12,9 @@ const DEFAULTS = {
   log: [], // riwayat sesi: { id, pid, mid, at, level, mode, stars, correct, total, wrong, help, seconds, synced }
   drafts: {}, // autosave kuis: drafts[profileId][moduleId] = { at, data|null, sent }  (data null = sudah selesai)
   forms: {}, // isian formulir yang belum dikirim (tanpa kata sandi)
-  teacher: null, // { id, name, email, school, level } — guru yang sedang masuk di perangkat ini
+  student: null, // { id, name, avatar, level, mode, code, kelas } — siswa kelas yang memakai perangkat ini (tanpa akun pendamping)
+  teacher: null, // { id, name, email, school, level, asal } — guru yang masuk; level = jenjang yang sedang dibuka, asal = jenjang saat mendaftar
+  jenjang: {}, // jenjang yang terakhir dibuka tiap akun guru di perangkat ini: jenjang[teacherId] = 'SD'|'SMP'|'SMA'
   settings: {
     rate: 0.85, // kecepatan suara (lebih pelan dari normal)
     pitch: 1.0, // nada dasar (tidak terlalu tinggi agar tidak cempreng)
@@ -38,10 +40,11 @@ function normalize(s) {
   return st;
 }
 
-/** Siswa yang dibuat sebelum ada pemilik akun menjadi milik akun yang sedang masuk (bila jenjangnya sama). */
+/** Siswa yang dibuat sebelum ada pemilik akun menjadi milik akun yang sedang masuk (bila sama dengan jenjang saat mendaftar). */
 function adopt(st) {
   const t = st.teacher;
-  for (const p of st.profiles) if (!p.owner && t.level && p.level === t.level) p.owner = t.id;
+  const asal = t.asal || t.level;
+  for (const p of st.profiles) if (!p.owner && asal && p.level === asal) p.owner = t.id;
 }
 
 function load() {
@@ -79,9 +82,50 @@ export function setSetting(key, value) {
 // ---- Guru ----
 export const teacher = () => state.teacher;
 export function setTeacher(t) {
-  state.teacher = t;
-  if (t) adopt(state);
+  // Server mengirim jenjang saat mendaftar; yang dibuka adalah pilihan terakhir di perangkat ini.
+  state.teacher = t && { ...t, asal: t.level, level: t.level && (state.jenjang[t.id] || t.level) };
+  if (t) {
+    state.student = null; // satu perangkat hanya untuk satu pengguna pada satu waktu
+    adopt(state);
+  }
   save();
+}
+
+/** Guru pindah jenjang. Data jenjang lain tidak disentuh, hanya tidak ditampilkan. */
+export function setJenjang(level) {
+  const t = state.teacher;
+  if (!t || !['SD', 'SMP', 'SMA'].includes(level) || t.level === level) return;
+  state.jenjang[t.id] = level;
+  t.level = level;
+  state.activeId = null;
+  save();
+}
+
+// ---- Siswa kelas (masuk dengan kode, tanpa akun pendamping) ----
+export const student = () => state.student;
+/** Pengguna perangkat ini: akun pendamping atau siswa kelas. */
+export const akun = () => state.student || state.teacher;
+export function setStudent(s) {
+  state.student = s;
+  if (s) {
+    state.teacher = null;
+    const { code, kelas, ...profil } = s;
+    const p = state.profiles.find((x) => x.id === s.id);
+    if (p) Object.assign(p, profil, { synced: true });
+    else state.profiles.push({ ...profil, owner: 'siswa', synced: true });
+    state.activeId = s.id;
+  }
+  save();
+}
+/** Siswa keluar: jejaknya di perangkat ini dihapus, kecuali masih ada hasil yang belum terkirim. */
+export function keluarSiswa() {
+  const s = state.student;
+  if (!s) return;
+  const bersih = !adaYangBelumTerkirim();
+  const p = state.profiles.find((x) => x.id === s.id);
+  if (bersih && p?.owner === 'siswa') deleteProfile(s.id);
+  state.activeId = null;
+  setStudent(null);
 }
 
 // ---- Isian formulir (autosave identitas) ----
@@ -93,11 +137,15 @@ export function setForm(key, value) {
 }
 
 // ---- Profil siswa ----
-// Hanya siswa milik akun yang sedang masuk DAN sesuai jenjang akun yang bisa dibuka.
-const milikku = (p) => !!state.teacher && p.owner === state.teacher.id && p.level === state.teacher.level;
+// Hanya siswa milik akun yang sedang masuk DAN sesuai jenjang yang sedang dibuka.
+// Di perangkat siswa kelas, hanya profil siswa itu sendiri.
+const milikku = (p) =>
+  state.student ? p.id === state.student.id : !!state.teacher && p.owner === state.teacher.id && p.level === state.teacher.level;
 export const profiles = () => state.profiles.filter(milikku);
+/** Untuk sinkronisasi: siswa akun ini di SEMUA jenjang, supaya data tetap terkirim setelah pindah jenjang. */
+const semuaProfil = () => (state.student ? profiles() : state.profiles.filter((p) => !!state.teacher && p.owner === state.teacher.id));
 export const profileById = (id) => profiles().find((p) => p.id === id) || null;
-export const activeProfile = () => profileById(state.activeId);
+export const activeProfile = () => (state.student ? profiles()[0] : profileById(state.activeId)) || null;
 export function setActive(id) {
   state.activeId = id;
   save();
@@ -153,7 +201,7 @@ export function saveDraft(pid, mid, data) {
   draftListeners.forEach((fn) => fn());
 }
 const draftsBaru = () =>
-  profiles().flatMap((p) =>
+  semuaProfil().flatMap((p) =>
     Object.entries(state.drafts[p.id] || {})
       .filter(([, d]) => !d.sent)
       .map(([mid, d]) => ({ pid: p.id, mid, at: d.at, data: d.data }))
@@ -161,14 +209,15 @@ const draftsBaru = () =>
 
 // ---- Sinkronisasi ----
 export function syncPayload() {
+  const jenjangSiswa = new Map(semuaProfil().map((p) => [p.id, p.level]));
   return {
-    students: profiles().filter((p) => !p.synced),
-    results: logKu().filter((l) => !l.synced && l.level === state.teacher.level).map(({ synced, ...r }) => r),
+    students: state.student ? [] : semuaProfil().filter((p) => !p.synced),
+    results: state.log.filter((l) => !l.synced && jenjangSiswa.has(l.pid) && l.level === jenjangSiswa.get(l.pid)).map(({ synced, ...r }) => r),
     drafts: draftsBaru(),
   };
 }
 export const adaYangBelumTerkirim = () => {
-  if (!state.teacher) return false;
+  if (!akun()) return false;
   const p = syncPayload();
   return p.students.length + p.results.length + p.drafts.length > 0;
 };
@@ -197,6 +246,24 @@ export function mergeServer({ students, progress, drafts }) {
   }
   // Sudah dihapus dari akun ini (lewat perangkat lain): sembunyikan, datanya tidak dimusnahkan.
   for (const p of state.profiles) if (p.owner === t.id && p.synced && !adaDiServer.has(p.id)) p.owner = 'dihapus';
+  gabungKemajuan(progress, drafts);
+  const changed = before !== JSON.stringify([state.profiles, state.progress, state.drafts]);
+  if (changed) save();
+  return changed;
+}
+
+/** Sama seperti mergeServer, untuk siswa kelas (hanya datanya sendiri). */
+export function mergeSiswa({ student: s, progress, drafts }) {
+  if (state.student?.id !== s.id) return false;
+  const before = JSON.stringify([state.student, state.progress, state.drafts]);
+  setStudent(s);
+  gabungKemajuan(progress, drafts);
+  const changed = before !== JSON.stringify([state.student, state.progress, state.drafts]);
+  if (changed) save();
+  return changed;
+}
+
+function gabungKemajuan(progress, drafts) {
   for (const r of progress) {
     const cur = progressOf(r.pid, r.mid);
     (state.progress[r.pid] ||= {})[r.mid] = {
@@ -210,12 +277,9 @@ export function mergeServer({ students, progress, drafts }) {
     const cur = state.drafts[d.pid]?.[d.mid];
     if (!cur || d.at > cur.at) (state.drafts[d.pid] ||= {})[d.mid] = { at: d.at, data: d.data, sent: true };
   }
-  const changed = before !== JSON.stringify([state.profiles, state.progress, state.drafts]);
-  if (changed) save();
-  return changed;
 }
 
-// ---- Cadangan data (hanya milik akun yang sedang masuk) ----
+// ---- Cadangan data (hanya milik akun yang sedang masuk, pada jenjang yang sedang dibuka) ----
 const ambil = (obj, ids) => Object.fromEntries(Object.entries(obj || {}).filter(([k]) => ids.has(k)));
 export const exportData = () => {
   const list = profiles();
@@ -228,7 +292,7 @@ export function importData(obj) {
   }
   const t = state.teacher;
   const masuk = obj.profiles.filter((p) => p.level === t.level);
-  if (obj.profiles.length && !masuk.length) throw new Error(`Cadangan ini bukan untuk jenjang ${t.level}.`);
+  if (obj.profiles.length && !masuk.length) throw new Error(`Cadangan ini bukan untuk jenjang ${t.level}. Pindah jenjang dulu, lalu coba lagi.`);
   resetAll();
   const ids = new Set(masuk.map((p) => p.id));
   state.profiles = [...state.profiles.filter((p) => !ids.has(p.id)), ...masuk.map((p) => ({ ...p, owner: t.id, synced: false }))];
@@ -238,7 +302,7 @@ export function importData(obj) {
   state.settings = { ...state.settings, ...(obj.settings || {}) };
   save();
 }
-/** Hapus siswa & riwayat akun ini dari perangkat. Data akun lain di perangkat yang sama tidak disentuh. */
+/** Hapus siswa & riwayat akun ini pada jenjang yang dibuka dari perangkat. Data akun lain di perangkat yang sama tidak disentuh. */
 export function resetAll() {
   const ids = new Set(profiles().map((p) => p.id));
   const sisa = (obj) => Object.fromEntries(Object.entries(obj).filter(([k]) => !ids.has(k)));

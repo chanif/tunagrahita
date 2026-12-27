@@ -848,6 +848,40 @@ input[type='range'] { width: 100%; accent-color: var(--utama); min-height: 2.4re
 .daftar-kredit ul { padding-left: 1.2rem; font-size: 0.85rem; }
 .daftar-kredit li { margin-bottom: 0.35rem; word-break: break-word; }
 
+/* ---------- Pindah jenjang (guru) ---------- */
+.pilih-jenjang { display: flex; align-items: center; justify-content: center; gap: 0.7rem; max-width: 30rem; margin: 0.4rem auto 1rem; font-weight: 900; color: var(--utama); }
+.pilih-jenjang .input { flex: 1; width: auto; min-width: 0; font-weight: 800; cursor: pointer; border-color: var(--utama); }
+
+/* ---------- Kelas ---------- */
+.kotak-masuk { display: block; width: 100%; max-width: 420px; margin: 0.6rem auto 1rem; }
+.tombol-siswa { border-color: var(--petunjuk); background: #fef9c3; }
+.input-kode { text-align: center; text-transform: uppercase; letter-spacing: 0.18em; font-weight: 900; font-size: 1.5rem; }
+.input-kode::placeholder { letter-spacing: normal; text-transform: none; font-weight: 600; font-size: 1.05rem; }
+.kode-besar { font-size: clamp(1.7rem, 9vw, 2.6rem); font-weight: 900; letter-spacing: 0.14em; text-align: center; color: var(--utama); background: var(--utama-2); border-radius: 18px; padding: 0.5rem 0.6rem; user-select: all; overflow-wrap: anywhere; }
+.kode-kecil { font-weight: 900; letter-spacing: 0.1em; color: var(--utama); user-select: all; }
+.tautan-kelas { font-size: 0.85rem; color: var(--tinta-2); word-break: break-all; text-align: center; margin: 0; user-select: all; }
+.siswa-tengah { text-align: center; }
+.siswa-tengah .avatar { font-size: 4rem; line-height: 1.1; }
+.kartu-kelas { display: flex; align-items: center; gap: 0.8rem; width: 100%; text-align: left; padding: 1rem; border-radius: 18px; background: #fff; border: 2px solid var(--garis); }
+.kartu-kelas:hover { border-color: var(--utama); }
+.kartu-kelas > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kartu-kelas small { display: block; color: var(--tinta-2); }
+.kelas-ikon { font-size: 2rem; }
+.grup-kecil .input { flex: 1 1 12rem; width: auto; min-width: 0; }
+.ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.6rem; }
+.ringkas div { background: #fff; border: 2px solid var(--garis); border-radius: 16px; padding: 0.6rem 0.8rem; }
+.ringkas b { display: block; font-size: 1.4rem; color: var(--utama); }
+.siswa-kelas > summary { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; min-height: 3rem; list-style: none; }
+.siswa-kelas > summary::-webkit-details-marker { display: none; }
+.siswa-kelas > summary::after { content: '▾'; font-size: 1.2rem; color: var(--utama); }
+.siswa-kelas[open] > summary::after { transform: rotate(180deg); }
+.siswa-kelas > summary .avatar { font-size: 2.2rem; }
+.siswa-kelas > summary .siapa { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.siswa-kelas > summary .siapa small { display: block; font-weight: 600; color: var(--tinta-2); }
+.siswa-kelas > summary .capaian { flex: 0 1 11rem; font-size: 0.85rem; }
+.siswa-kelas .capaian .bar { display: block; width: 100%; }
+.baris-orang { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; justify-content: space-between; border-top: 1px solid var(--garis); padding-top: 0.5rem; }
+
 /* ---------- Animasi umum ---------- */
 @keyframes lompat { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
 @keyframes denyut { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6); } 50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); } }
